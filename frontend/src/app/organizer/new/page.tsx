@@ -8,7 +8,7 @@ import RoleGate from "@/components/RoleGate";
 import { apiFetch } from "@/lib/auth";
 
 const CATEGORY_OPTIONS = [
-  ["fest", "Fest"], ["hackathon", "Hackathon"], ["workshop", "Workshop"], ["meetup", "Meetup"],
+  ["festival", "Festival"], ["temple", "Temple fair"], ["market", "Market"], ["community", "Community"], ["fest", "College fest"], ["hackathon", "Hackathon"], ["workshop", "Workshop"], ["meetup", "Meetup"],
   ["conference", "Conference"], ["cultural", "Cultural"], ["sports", "Sports"], ["other", "Other"],
 ];
 
