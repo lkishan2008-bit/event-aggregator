@@ -11,7 +11,7 @@ from .utils import error, parse_utc, roles_required, to_iso_utc, utcnow_naive, v
 
 bp = Blueprint("events", __name__, url_prefix="/api")
 
-CATEGORIES = ("fest", "hackathon", "workshop", "meetup", "conference", "cultural", "sports", "other")
+CATEGORIES = ("festival", "temple", "market", "community", "fest", "hackathon", "workshop", "meetup", "conference", "cultural", "sports", "other")
 
 
 def serialize_event(event, going=None):
