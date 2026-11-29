@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import EventCard from "@/components/EventCard";
+import { countCities, inCity, publishCities, useCity } from "@/lib/city";
 import { CATEGORIES, dayKey, EventItem, fetchEvents, isThisWeekend } from "@/lib/events";
 
 const subscribe = () => () => {};
@@ -26,7 +27,7 @@ export default function EventFeed() {
   const [freeOnly, setFreeOnly] = useState(false);
   const [weekendOnly, setWeekendOnly] = useState(false);
   const [query, setQuery] = useState("");
-  const [city, setCity] = useState("anywhere");
+  const city = useCity(); // chosen at the top of the page  
   // read the clock only in the browser (null while rendering on the server)
   const now = useSyncExternalStore(subscribe, getClientNow, () => null);
 
@@ -41,7 +42,7 @@ export default function EventFeed() {
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return events
-      .filter((e) => city === "anywhere" || e.venue?.city === city)
+      .filter((e) => inCity(e, city))      
       .filter((e) => category === "all" || e.category === category)
       .filter((e) => !freeOnly || e.is_free)
       .filter((e) => view === "week" || !weekendOnly || (now !== null && isThisWeekend(e, now)))
@@ -49,12 +50,8 @@ export default function EventFeed() {
       .sort((a, b) => a.start_utc.localeCompare(b.start_utc));
   }, [events, category, freeOnly, weekendOnly, query, now, view, city]);
 
-  // cities that have events, busiest first
-  const cities = useMemo(() => {
-    const counts = new Map<string, number>();
-    events.forEach((e) => e.venue && counts.set(e.venue.city, (counts.get(e.venue.city) ?? 0) + 1));
-    return [...counts.entries()].sort((a, b) => b[1] - a[1]);
-  }, [events]);
+  // cities that have events, busiest first (shown in the city picker at the top)
+  useEffect(() => { publishCities(countCities(events)); }, [events]);
 
   // "This week": events grouped under each of the next 7 days
   const week = useMemo(() => {
@@ -73,15 +70,6 @@ export default function EventFeed() {
   return (
     <section>
       <div className="mb-3 flex flex-wrap items-center gap-3">
-        <select
-          value={city}
-          onChange={(e) => setCity(e.target.value)}
-          aria-label="City"
-          className="rounded-full border border-line bg-white px-4 py-2 text-sm font-medium text-night outline-none focus:border-ink"
-        >
-          <option value="anywhere">Anywhere</option>
-          {cities.map(([c, n]) => <option key={c} value={c}>{c} ({n})</option>)}
-        </select>
         <div className="flex gap-1 rounded-full border border-line bg-white p-1">
           <button className={tab(view === "week")} onClick={() => setView("week")}>This week</button>
           <button className={tab(view === "all")} onClick={() => setView("all")}>All upcoming</button>

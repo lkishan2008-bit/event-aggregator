@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import Stars from "@/components/Stars";
 import { useSession } from "@/lib/auth";
+import { inCity, useCity } from "@/lib/city";
 import { CATEGORIES, formatEventTime, formatPrice, posterColor } from "@/lib/events";
 import { fetchHome, getInterests, HomeRow, saveInterests } from "@/lib/ratings";
 
@@ -79,6 +80,7 @@ export default function ForYou() {
   const [rows, setRows] = useState<HomeRow[] | null>(null);
   const [needsInterests, setNeedsInterests] = useState(false);
   const [version, setVersion] = useState(0);
+  const city = useCity();
 
   useEffect(() => {
     let cancelled = false;
@@ -96,13 +98,16 @@ export default function ForYou() {
   const showPicker = token !== null && needsInterests;
 
   if (rows === null) return <div className="mb-8 h-40 animate-pulse rounded-2xl bg-line/60" />;
-  if (rows.length === 0 && !showPicker) return null;
-
+  // only events in the chosen city; rows left empty are hidden
+  const shown = rows
+    .map((row) => ({ ...row, items: row.items.filter((it) => inCity(it.event, city)) }))
+    .filter((row) => row.items.length > 0);
+  if (shown.length === 0 && !showPicker) return null;
   return (
     <div className="mb-8 space-y-6">
       {showPicker && <InterestPicker onDone={() => { setNeedsInterests(false); setVersion((v) => v + 1); }} />}
 
-      {rows.map((row) => (
+      {shown.map((row) => (
         <section key={row.key}>
           <h2 className="mb-2 font-display text-lg font-bold text-night">{row.title}</h2>
           <div className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0">
@@ -127,7 +132,7 @@ export default function ForYou() {
         </section>
       ))}
 
-      {token === null && rows.length > 0 && (
+      {token === null && shown.length > 0 && (
         <p className="text-sm text-muted">
           <Link href="/login" className="font-medium text-night underline">Log in</Link> for picks made for you.
         </p>
