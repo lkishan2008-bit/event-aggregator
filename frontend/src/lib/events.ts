@@ -23,6 +23,8 @@ export type EventItem = {
   external?: boolean;   // imported from a ticket seller: buy on their site
   red_flags?: string[]; // admin only
   reports?: number;     // admin only
+  rating?: { avg: number; count: number } | null;           // from people who attended (after the event)
+  organizer_rating?: { avg: number; count: number } | null; // this organizer across all their events
 };
 
 export const CATEGORIES = [

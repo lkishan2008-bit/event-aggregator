@@ -1,5 +1,6 @@
 import Link from "next/link";
 import SaveButton from "@/components/SaveButton";
+import Stars from "@/components/Stars";
 import { EventItem, formatEventTime, formatPrice, posterColor } from "@/lib/events";
 
 export default function EventCard({ event, weekend }: { event: EventItem; weekend: boolean }) {
@@ -17,6 +18,7 @@ export default function EventCard({ event, weekend }: { event: EventItem; weeken
 
       <div className="space-y-1.5 px-4 py-3 text-sm text-muted">
         <p>{formatEventTime(event)}</p>
+        <Stars event={event} />
         {event.venue && <p>{event.venue.name} · {event.venue.city}</p>}
         <div className="flex items-center justify-between pt-2">
           <span className="text-xs">{event.going.toLocaleString("en-IN")} going · {formatPrice(event)}</span>

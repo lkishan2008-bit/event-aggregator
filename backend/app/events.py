@@ -6,6 +6,7 @@ from sqlalchemy import func, or_
 
 from .extensions import db
 from .models import Event, Registration, Venue
+from .rating_stats import event_rating, organizer_rating
 from .trust import red_flags, report_count, verified_domain
 from .utils import error, parse_utc, roles_required, to_iso_utc, utcnow_naive, valid_timezone
 
@@ -41,6 +42,8 @@ def serialize_event(event, going=None):
         "going": going if going is not None else 0,
         "external": bool(event.source_url and event.source_url.startswith("tm:")),  # tickets sold on the seller's site
         "updated_at": to_iso_utc(event.updated_at),
+        "rating": event_rating(event.id),                           # from people who attended
+        "organizer_rating": organizer_rating(event.organizer_id),  # across all this organizer's events
     }
 
 

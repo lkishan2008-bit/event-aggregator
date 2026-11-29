@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import RegisterBox from "@/components/RegisterBox";
 import ReportEvent from "@/components/ReportEvent";
+import Reviews from "@/components/Reviews";
 import SaveButton from "@/components/SaveButton";
 import { calendarUrl, directionsUrl, EventItem, fetchEvent, formatPrice, formatTimeRange, posterColor } from "@/lib/events";
 
@@ -102,6 +103,7 @@ export default function EventDetail({ id }: { id: string }) {
           <section className="rounded-2xl border border-line bg-white p-5 text-sm">
             <h2 className="font-display text-lg font-bold text-night">About this event</h2>
             <p className="mt-2 whitespace-pre-line text-muted">{event.description || "The organizer hasn't added a description yet."}</p>
+            <Reviews eventId={event.id} />
           </section>
         </div>
 

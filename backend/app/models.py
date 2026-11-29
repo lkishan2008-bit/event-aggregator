@@ -191,3 +191,28 @@ class OtpCode(db.Model):
     attempts = db.Column(db.Integer, default=0, nullable=False)
     used = db.Column(db.Boolean, default=False, nullable=False)
     created_at = db.Column(db.DateTime, nullable=False)   # UTC
+
+
+class EventRating(db.Model):
+    """1-5 stars from someone whose QR pass was scanned at the event. One rating per person per event."""
+    __tablename__ = "event_ratings"
+    __table_args__ = (db.UniqueConstraint("user_id", "event_id", name="uq_rating_user_event"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_id = db.Column(db.Integer, db.ForeignKey("events.id"), nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    stars = db.Column(db.Integer, nullable=False)
+    comment = db.Column(db.String(500))
+    created_at = db.Column(db.DateTime(timezone=True), default=utcnow, nullable=False)
+
+    user = db.relationship("User")
+
+
+class UserInterest(db.Model):
+    """A category the user picked as an interest ("pick what you like"), used for recommendations."""
+    __tablename__ = "user_interests"
+    __table_args__ = (db.UniqueConstraint("user_id", "category", name="uq_interest_user_category"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    category = db.Column(db.String(50), nullable=False)

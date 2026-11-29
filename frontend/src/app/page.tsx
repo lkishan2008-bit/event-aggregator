@@ -1,4 +1,5 @@
 import EventFeed from "@/components/EventFeed";
+import ForYou from "@/components/ForYou";
 import UserBadge from "@/components/UserBadge";
 
 export default function Home() {
@@ -11,6 +12,7 @@ export default function Home() {
       {/* on laptops the badge is in the top bar */}
       <div className="md:hidden"><UserBadge /></div>
     </header>
+      <ForYou />
       <EventFeed />
     </main>
   );

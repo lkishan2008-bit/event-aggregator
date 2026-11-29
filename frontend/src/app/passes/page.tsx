@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useState } from "react";
+import RateEvents from "@/components/RateEvents";
 import RoleGate from "@/components/RoleGate";
 import { formatPrice, formatTimeRange } from "@/lib/events";
 import { getMyPasses, Registration } from "@/lib/registrations";
@@ -73,6 +74,7 @@ export default function PassesPage() {
         <main className="mx-auto max-w-4xl px-4 pt-6 md:px-6 md:pt-10">
           <h1 className="font-display text-3xl font-bold text-night">Your passes</h1>
           <p className="mb-5 mt-1 text-sm text-muted">Show the QR code at the event entrance to check in.</p>
+          <RateEvents />
           <Passes />
         </main>
       )}
