@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import Countdown from "@/components/Countdown";
 import RegisterBox from "@/components/RegisterBox";
 import ReportEvent from "@/components/ReportEvent";
 import Reviews from "@/components/Reviews";
@@ -114,6 +115,7 @@ export default function EventDetail({ id }: { id: string }) {
             <span className="text-sm text-muted">{event.going.toLocaleString("en-IN")} going</span>
           </div>
 
+          <Countdown start={event.start_utc} end={event.end_utc} />
           <RegisterBox event={event} onGoingChange={(going) => setEvent({ ...event, going })} />
           <SaveButton eventId={event.id} variant="full" />
           {event.registration_url && (

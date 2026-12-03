@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useState } from "react";
+import Countdown from "@/components/Countdown";
 import RateEvents from "@/components/RateEvents";
 import RoleGate from "@/components/RoleGate";
 import { formatPrice, formatTimeRange } from "@/lib/events";
@@ -23,6 +24,7 @@ function PassCard({ reg }: { reg: Registration }) {
           <p className="mt-2 text-sm text-white/80">{day}</p>
           <p className="text-sm text-white/80">{time}</p>
           {e.venue && <p className="mt-1 text-sm text-white/80">{e.venue.name}, {e.venue.city}</p>}
+          <div className="mt-3"><Countdown start={e.start_utc} end={e.end_utc} variant="dark" /></div>
           {reg.amount_paid > 0 && <p className="mt-1 text-sm text-white/80">Paid {formatPrice(e)}</p>}
           <p className="mt-3 text-sm">
             {reg.checked_in_at
