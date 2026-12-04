@@ -28,14 +28,14 @@ export default function Countdown({ start, end, variant = "light" }: { start: st
   if (now >= startMs) return <p className="text-sm font-medium text-green-500">{"\u25cf"} Happening now</p>;
 
   const { d, h, m, s } = split(startMs - now);
-  const box = `min-w-14 rounded-xl px-2 py-1.5 text-center ${dark ? "bg-white/10" : "bg-paper"}`;
-  const num = `block font-display text-xl font-bold ${dark ? "text-white" : "text-night"}`;
+  const box = `rounded-xl px-1 py-1.5 text-center ${dark ? "bg-white/10" : "bg-paper"}`;
+  const num = `block font-display text-lg font-bold ${dark ? "text-white" : "text-night"}`;
   const cells = [[d, d === 1 ? "day" : "days"], [h, "hrs"], [m, "min"], [s, "sec"]] as const;
 
   return (
     <div>
       <p className={`mb-1.5 text-xs uppercase tracking-wide ${muted}`}>Starts in</p>
-      <div className="flex gap-2">
+      <div className="grid max-w-xs grid-cols-4 gap-1.5">
         {cells.map(([value, label]) => (
           <span key={label} className={box}>
             <span className={num}>{value}</span>

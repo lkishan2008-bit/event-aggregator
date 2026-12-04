@@ -7,9 +7,25 @@ import Countdown from "@/components/Countdown";
 import RateEvents from "@/components/RateEvents";
 import RoleGate from "@/components/RoleGate";
 import { formatPrice, formatTimeRange } from "@/lib/events";
-import { getMyPasses, Registration } from "@/lib/registrations";
+import { cancelRegistration, getMyPasses, Registration } from "@/lib/registrations";
 
-function PassCard({ reg }: { reg: Registration }) {
+function PassCard({ reg, onCancelled }: { reg: Registration; onCancelled: () => void }) {
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [cancelError, setCancelError] = useState("");
+
+  const doCancel = async () => {
+    setBusy(true);
+    setCancelError("");
+    try {
+      await cancelRegistration(reg.event!.id);
+      onCancelled();
+    } catch (ex) {
+      setCancelError(ex instanceof Error ? ex.message : "Couldn't cancel. Try again.");
+      setBusy(false);
+      setConfirming(false);
+    }
+  };
   const e = reg.event!;
   const { day, time } = formatTimeRange(e);
   return (
@@ -33,6 +49,20 @@ function PassCard({ reg }: { reg: Registration }) {
           </p>
         </div>
       </div>
+      {!reg.checked_in_at && (
+        <div className="border-t border-dashed border-white/20 px-5 py-3">
+          {cancelError && <p className="mb-2 text-xs text-red-400">{cancelError}</p>}
+          {confirming ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-white/80">Cancel this registration?</span>
+              <button onClick={doCancel} disabled={busy} className="rounded-full bg-red-500 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-60">{busy ? "Cancelling..." : "Yes, cancel"}</button>
+              <button onClick={() => setConfirming(false)} disabled={busy} className="rounded-full border border-white/30 px-3 py-1.5 text-xs font-medium text-white">Keep it</button>
+            </div>
+          ) : (
+            <button onClick={() => setConfirming(true)} className="text-xs font-medium text-white/70 underline hover:text-white">Cancel registration</button>
+          )}
+        </div>
+      )}
       <div className="flex items-center justify-between border-t border-dashed border-white/20 px-5 py-3 text-xs text-white/60">
         <span className="min-w-0 truncate">Pass #{reg.id} {"\u00b7"} <span className="select-all font-mono">{reg.qr_token}</span></span>
         <Link href={`/events/${e.id}`} className="ml-3 shrink-0 font-medium text-white underline">Event details</Link>
@@ -66,7 +96,7 @@ function Passes() {
       </div>
     );
   }
-  return <div className="grid gap-4 lg:grid-cols-2">{passes.map((r) => <PassCard key={r.id} reg={r} />)}</div>;
+  return <div className="grid gap-4 lg:grid-cols-2">{passes.map((r) => <PassCard key={r.id} reg={r} onCancelled={() => setPasses((prev) => (prev ?? []).filter((x) => x.id !== r.id))} />)}</div>;
 }
 
 export default function PassesPage() {
