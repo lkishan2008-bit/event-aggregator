@@ -36,8 +36,7 @@ def _label(category):
 
 def _ended(event, now=None):
     now = now or utcnow_naive()
-    return (event.end_utc or event.start_utc) <= now
-
+    return aware(event.end_utc or event.start_utc) <= aware(now)
 
 def _upcoming_events(limit=300):
     now = utcnow_naive()
@@ -241,7 +240,7 @@ def _because_row(user, upcoming_ids):
     mine = {r.event_id for r in my_regs}
     events = [e for e in (db.session.get(Event, r.event_id) for r in my_regs) if e]
     now = utcnow_naive()
-    past = [e for e in events if e.start_utc <= now]
+    past = [e for e in events if aware(e.start_utc) <= aware(now)]
     anchor = max(past, key=lambda e: e.start_utc) if past else min(events, key=lambda e: e.start_utc)
 
     peers = {r.user_id for r in Registration.query.filter(

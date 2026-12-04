@@ -1,5 +1,6 @@
 """Saved tab: students bookmark events to find them again later."""
 from flask import Blueprint, jsonify
+from .timeutil import aware
 from flask_jwt_extended import get_jwt_identity, jwt_required
 
 from .events import _going_counts, serialize_event
@@ -38,7 +39,7 @@ def my_saved():
     ids = [s.event_id for s in SavedEvent.query.filter_by(user_id=int(get_jwt_identity())).all()]
     now = utcnow_naive()
     events = [e for e in Event.query.filter(Event.id.in_(ids or [0]), Event.status == "approved").all()
-              if (e.end_utc or e.start_utc) >= now]
+              if aware(e.end_utc or e.start_utc) >= aware(now)]
     events.sort(key=lambda e: e.start_utc)
     counts = _going_counts([e.id for e in events])
     return jsonify({"events": [serialize_event(e, counts.get(e.id, 0)) for e in events], "ids": ids})
