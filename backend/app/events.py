@@ -1,6 +1,7 @@
 from decimal import Decimal, InvalidOperation
 
 from flask import Blueprint, jsonify, request
+from .timeutil import aware
 from flask_jwt_extended import get_jwt, get_jwt_identity, verify_jwt_in_request
 from sqlalchemy import func, or_
 
@@ -146,7 +147,7 @@ def create_event():
         return error("end_utc must be an ISO datetime with timezone.")
     if end is not None and end < start:
         return error("The event can't end before it starts.")
-    if start < utcnow_naive():
+    if aware(start) < aware(utcnow_naive()):
         return error("The event start time is in the past.")
     if not valid_timezone(tz):
         return error("timezone must be an IANA name, e.g. Asia/Kolkata.")

@@ -7,6 +7,7 @@ from .email import send_email
 from .extensions import db
 from .models import OtpCode
 from .utils import utcnow_naive
+from .timeutil import aware
 
 OTP_TTL = timedelta(minutes=10)
 RESEND_COOLDOWN = timedelta(seconds=60)
@@ -25,7 +26,7 @@ def seconds_until_resend(user, purpose):
     last = _latest(user, purpose)
     if not last:
         return 0
-    wait = (last.created_at + RESEND_COOLDOWN - utcnow_naive()).total_seconds()
+    wait = (aware(last.created_at) + RESEND_COOLDOWN - aware(utcnow_naive())).total_seconds()
     return max(0, int(wait) + 1) if wait > 0 else 0
 
 
@@ -57,7 +58,7 @@ def verify_otp(user, purpose, code):
     otp = _latest(user, purpose)
     if not otp:
         return "No active code. Request a new one."
-    if otp.expires_at < utcnow_naive():
+    if aware(otp.expires_at) < aware(utcnow_naive()):
         otp.used = True
         db.session.commit()
         return "This code has expired. Request a new one."
