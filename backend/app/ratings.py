@@ -9,6 +9,7 @@ Rules:
 from collections import Counter
 
 from flask import Blueprint, jsonify, request
+from .timeutil import aware
 from flask_jwt_extended import get_jwt_identity, jwt_required, verify_jwt_in_request
 from sqlalchemy import or_
 
@@ -222,7 +223,7 @@ def recommend(user, upcoming, going):
             score += g / top_going
             reasons.append((g / top_going, "Popular right now"))
 
-        if (e.start_utc - now).days < 7:
+        if (aware(e.start_utc) - aware(now)).days < 7:
             score += 0.3
 
         reason = max(reasons, key=lambda r: r[0])[1] if reasons else "Coming up soon"

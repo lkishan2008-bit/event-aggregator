@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from flask import Blueprint, current_app, jsonify, request
+from .timeutil import aware
 from flask_jwt_extended import get_jwt_identity, jwt_required
 
 from .email import send_email
@@ -49,7 +50,7 @@ def _event_is_open(event):
         return False
     now = utcnow_naive()
     end = event.end_utc or event.start_utc
-    return end >= now
+    return aware(end) >= aware(now)
 
 
 def _is_paid(event):
