@@ -1,5 +1,5 @@
-// Place search for India using Photon: a free OpenStreetMap search built for type-ahead.
-
+// Place search for India: our backend asks Photon (free OpenStreetMap search) and passes the results on.
+import { API_URL } from "@/lib/events";
 export type Place = {
   name: string;   // "Devanahalli"
   label: string;  // "Devanahalli, Bengaluru Rural, Karnataka"
@@ -13,13 +13,12 @@ type PhotonFeature = {
   properties: Record<string, string | undefined>;
 };
 
-const INDIA_BBOX = "68.1,6.5,97.4,35.7"; // west, south, east, north
 
 /** Up to 6 matching places in India for the typed text. */
 export async function suggestPlaces(text: string, signal?: AbortSignal): Promise<Place[]> {
   const q = text.trim();
   if (q.length < 2) return [];
-  const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lang=en&bbox=${INDIA_BBOX}`;
+  const url = `${API_URL}/api/places?q=${encodeURIComponent(q)}`;
   const res = await fetch(url, { signal });
   if (!res.ok) throw new Error(`Place search error ${res.status}`);
   const data = (await res.json()) as { features: PhotonFeature[] };

@@ -128,6 +128,29 @@ def list_events():
     })
 
 
+@bp.get("/places")
+def search_places():
+    """Place suggestions for India. Fetched here because browsers block calling Photon directly (CORS)."""
+    import json
+    from urllib.parse import urlencode
+    from urllib.request import Request, urlopen
+    from flask import current_app
+
+    q = (request.args.get("q") or "").strip()
+    if len(q) < 2:
+        return jsonify({"features": []})
+    url = "https://photon.komoot.io/api/?" + urlencode(
+        {"q": q[:100], "limit": 6, "lang": "en", "bbox": "68.1,6.5,97.4,35.7"})
+    req = Request(url, headers={"User-Agent": "EventAggregator/1.0 (+https://event-aggregator-nu.vercel.app)"})
+    try:
+        with urlopen(req, timeout=5) as res:
+            data = json.loads(res.read().decode("utf-8"))
+    except Exception as exc:
+        current_app.logger.warning("place search failed: %s", exc)
+        return error("Place search isn't available right now.", 502)
+    return jsonify({"features": data.get("features", [])})
+
+
 @bp.get("/events/<int:event_id>")
 def get_event(event_id):
     event = db.session.get(Event, event_id)
