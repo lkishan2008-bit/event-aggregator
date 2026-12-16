@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import CityPicker from "@/components/CityPicker";
 import EventCard from "@/components/EventCard";
-import { countCities, inCity, publishCities, setCity, useCity } from "@/lib/city";
-import { CATEGORIES, EventItem, fetchEvents, fetchNearby, isThisWeekend } from "@/lib/events";
 import PlaceSearch from "@/components/PlaceSearch";
+import { countCities, inCity, publishCities, useCity } from "@/lib/city";
+import { CATEGORIES, EventItem, fetchEvents, fetchNearby, isThisWeekend } from "@/lib/events";
 import { Place } from "@/lib/places";
 
 const noop = () => () => {};
@@ -16,12 +16,11 @@ type Sort = "soon" | "rated" | "popular" | "near";
 
 const rating = (e: EventItem) => e.rating?.avg ?? e.organizer_rating?.avg ?? 0;
 
-/** Explore: browse by city and category, search everything, sort by soonest / top rated / most popular. */
+/** Explore: find events near any place, browse by category, sort by soonest / top rated / most popular / nearest. */
 export default function ExplorePage() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [category, setCategory] = useState("all");
-  const [query, setQuery] = useState("");
   const [freeOnly, setFreeOnly] = useState(false);
   const [sort, setSort] = useState<Sort>("soon");
   const [place, setPlace] = useState<Place | null>(null);
@@ -63,7 +62,6 @@ export default function ExplorePage() {
     return () => { cancelled = true; };
   }, []);
 
-  const cityCounts = useMemo(() => countCities(events), [events]);
   const inThisCity = useMemo(() => (place ? (nearby ?? []) : events.filter((e) => inCity(e, city))), [events, city, place, nearby]);
   const categoryCounts = useMemo(() => {
     const m = new Map<string, number>();
@@ -72,17 +70,15 @@ export default function ExplorePage() {
   }, [inThisCity]);
 
   const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
     const list = inThisCity
       .filter((e) => category === "all" || e.category === category)
-      .filter((e) => !freeOnly || e.is_free)
-      .filter((e) => !q || [e.title, e.venue?.name, e.venue?.city, e.description].some((t) => (t ?? "").toLowerCase().includes(q)));
+      .filter((e) => !freeOnly || e.is_free);
     const bySoon = (a: EventItem, b: EventItem) => a.start_utc.localeCompare(b.start_utc);
     if (sort === "near") return [...list].sort((a, b) => (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9) || bySoon(a, b));
     if (sort === "rated") return [...list].sort((a, b) => rating(b) - rating(a) || bySoon(a, b));
     if (sort === "popular") return [...list].sort((a, b) => b.going - a.going || bySoon(a, b));
     return [...list].sort(bySoon);
-  }, [inThisCity, category, freeOnly, query, sort]);
+  }, [inThisCity, category, freeOnly, sort]);
 
   const tile = (active: boolean) =>
     `rounded-2xl border px-4 py-3 text-left transition ${active ? "border-accent bg-accent text-white" : "border-line bg-white text-night hover:border-muted"}`;
@@ -91,18 +87,11 @@ export default function ExplorePage() {
     <main className="px-4 pt-6 md:px-6 md:pt-10">
       <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-sm text-muted">Browse by city and category</p>
+          <p className="text-sm text-muted">Find events near any place</p>
           <h1 className="font-display text-3xl font-bold text-night md:text-4xl">Explore</h1>
         </div>
         <CityPicker />
       </header>
-
-      <input
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search events, venues, cities"
-        className="mb-6 w-full rounded-xl border border-line bg-white px-4 py-3 text-sm outline-none focus:border-ink md:max-w-xl"
-      />
 
       <section className="mb-6 rounded-2xl border border-line bg-white p-4">
         <h2 className="mb-2 font-display text-lg font-bold text-night">Events near a place</h2>
@@ -128,6 +117,7 @@ export default function ExplorePage() {
         )}
         {nearbyMsg && <p className="mt-2 text-sm text-muted">{nearbyMsg}</p>}
       </section>
+
       {status === "error" && (
         <p className="rounded-2xl border border-line bg-white px-4 py-10 text-center text-sm text-muted">
           Couldn&apos;t load events. Check that the backend is running.
@@ -136,22 +126,6 @@ export default function ExplorePage() {
 
       {status !== "error" && (
         <>
-          <section className="mb-6">
-            <h2 className="mb-2 font-display text-lg font-bold text-night">Cities</h2>
-            <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
-              <button className={`${tile(city === "anywhere")} shrink-0`} onClick={() => { clearPlace(); setCity("anywhere"); }}>
-                <p className="font-medium">Anywhere</p>
-                <p className={`text-xs ${city === "anywhere" ? "text-white/80" : "text-muted"}`}>{events.length} events</p>
-              </button>
-              {cityCounts.map(([c, n]) => (
-                <button key={c} className={`${tile(city === c)} shrink-0`} onClick={() => { clearPlace(); setCity(c); }}>
-                  <p className="font-medium">{c}</p>
-                  <p className={`text-xs ${city === c ? "text-white/80" : "text-muted"}`}>{n} {n === 1 ? "event" : "events"}</p>
-                </button>
-              ))}
-            </div>
-          </section>
-
           <section className="mb-6">
             <h2 className="mb-2 font-display text-lg font-bold text-night">Categories</h2>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -210,7 +184,7 @@ export default function ExplorePage() {
                 ))}
                 {results.length === 0 && (
                   <p className="col-span-full rounded-2xl border border-dashed border-line px-4 py-10 text-center text-sm text-muted">
-                    Nothing matches. Try another city or category.
+                    Nothing matches. Try another place, distance or category.
                   </p>
                 )}
               </div>
