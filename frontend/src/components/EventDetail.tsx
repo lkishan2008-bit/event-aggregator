@@ -22,14 +22,26 @@ export default function EventDetail({ id }: { id: string }) {
     return () => { cancelled = true; };
   }, [id]);
 
+    // "Kadlekai Parishe / Sat, 19 Dec · 10:00 am – 10:00 pm / Bull Temple Grounds, Bengaluru / link"
+  function shareText() {
+    if (!event) return window.location.href;
+    const { day, time } = formatTimeRange(event);
+    const where = event.venue ? `${event.venue.name}, ${event.venue.city}` : "";
+    return [event.title, `${day} \u00b7 ${time}`, where, window.location.href].filter(Boolean).join("\n");
+  }
+
   async function share() {
-    const url = window.location.href;
+    const text = shareText();
     try {
-      if (navigator.share) await navigator.share({ title: event?.title, url });
-      else { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); }
+      if (navigator.share) await navigator.share({ title: event?.title, text });
+      else { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); }
     } catch {
       // user closed the share sheet
     }
+  }
+
+  function whatsapp() {
+    window.open(`https://wa.me/?text=${encodeURIComponent(shareText())}`, "_blank", "noopener,noreferrer");
   }
 
   const back = <Link href="/" className="text-sm text-muted hover:text-night">{"\u2190"} All events</Link>;
@@ -132,8 +144,11 @@ export default function EventDetail({ id }: { id: string }) {
           <a href={calendarUrl(event)} target="_blank" rel="noopener noreferrer" className="block w-full rounded-full border border-line py-3 text-center text-sm font-medium text-night hover:border-muted">
             Add to Google Calendar
           </a>
+          <button onClick={whatsapp} className="w-full rounded-full bg-[#25D366] py-3 text-sm font-medium text-white hover:opacity-90">
+            Share on WhatsApp
+          </button>
           <button onClick={share} className="w-full rounded-full border border-line py-3 text-sm font-medium text-night hover:border-muted">
-            {copied ? "Link copied" : "Share"}
+            {copied ? "Details copied" : "Share or copy"}
           </button>
           <ReportEvent eventId={event.id} />
         </aside>
