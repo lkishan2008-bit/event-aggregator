@@ -96,6 +96,28 @@ def list_events():
 
     limit = min(max(args.get("limit", 50, type=int), 1), 100)
     offset = max(args.get("offset", 0, type=int), 0)
+    near_lat = args.get("lat", type=float)
+    near_lng = args.get("lng", type=float)
+    if near_lat is not None and near_lng is not None:
+        from .places import haversine_km, venue_point
+        radius = min(max(args.get("radius_km", 50, type=float), 1), 500)
+        found = []
+        for e in query.order_by(Event.start_utc.asc()).all():
+            point = venue_point(e.venue)
+            if point is None:
+                continue
+            dist = haversine_km(near_lat, near_lng, point[0], point[1])
+            if dist <= radius:
+                found.append((dist, e))
+        found.sort(key=lambda pair: (pair[0], pair[1].start_utc))
+        page = found[offset: offset + limit]
+        counts = _going_counts([e.id for _, e in page])
+        items = []
+        for dist, e in page:
+            item = serialize_event(e, counts.get(e.id, 0))
+            item["distance_km"] = round(dist, 1)
+            items.append(item)
+        return jsonify({"events": items, "total": len(found), "limit": limit, "offset": offset})
 
     total = query.count()
     events = query.order_by(Event.start_utc.asc()).offset(offset).limit(limit).all()

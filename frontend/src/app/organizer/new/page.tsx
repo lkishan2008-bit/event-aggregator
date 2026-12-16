@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import PosterFill, { PosterFields } from "@/components/PosterFill";
+import PlaceSearch from "@/components/PlaceSearch";
 import RoleGate from "@/components/RoleGate";
+import { Place } from "@/lib/places";
 import { apiFetch } from "@/lib/auth";
 
 const CATEGORY_OPTIONS = [
@@ -16,11 +18,16 @@ function SubmitForm() {
   const router = useRouter();
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone; // e.g. Asia/Kolkata
   const [f, setF] = useState({
-    title: "", category: "workshop", description: "", date: "", start: "", end: "",
+    title: "", category: "festival", description: "", date: "", start: "", end: "",
     venue: "", address: "", city: "Bengaluru", country: "IN", price: "0", currency: "INR", link: "",
   });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [spot, setSpot] = useState<Place | null>(null); // the venue picked from the map search
+  const pickVenue = (p: Place) => {
+    setSpot(p);
+    setF((cur) => ({ ...cur, venue: p.name, address: p.label, city: p.city, country: "IN" }));
+  };
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
 
   // copy what the poster scan found into the form (only the fields it found)
@@ -46,6 +53,7 @@ function SubmitForm() {
     if (!f.title.trim()) return setError("Enter the event title.");
     if (!f.date || !f.start) return setError("Choose the date and start time.");
     if (!f.venue.trim() || !f.city.trim()) return setError("Enter the venue name and city.");
+    if (!spot) return setError("Pick the venue from the place suggestions, so people can find it on the map.");
     if (!/^[A-Za-z]{2}$/.test(f.country)) return setError("Country must be a 2-letter code, like IN.");
     if (Number(f.price) < 0 || Number.isNaN(Number(f.price))) return setError("Price must be 0 or more.");
 
@@ -69,7 +77,7 @@ function SubmitForm() {
           price_amount: Number(f.price),
           currency: f.currency.toUpperCase(),
           registration_url: f.link.trim() || null,
-          venue: { name: f.venue.trim(), address: f.address.trim() || null, city: f.city.trim(), country_code: f.country.toUpperCase() },
+          venue: { name: f.venue.trim(), address: f.address.trim() || null, city: f.city.trim(), country_code: f.country.toUpperCase(), latitude: spot.lat, longitude: spot.lng },
         }),
       });
       router.push("/organizer");
@@ -96,7 +104,7 @@ function SubmitForm() {
       <form onSubmit={onSubmit} className="mt-5 space-y-5" noValidate>
         <section className="space-y-3 rounded-2xl border border-line bg-white p-5">
           <label className={label}>Event title
-            <input className={input} value={f.title} onChange={set("title")} placeholder="HackRV 4.0" />
+            <input className={input} value={f.title} onChange={set("title")} placeholder="Kadlekai Parishe" />
           </label>
           <label className={label}>Category
             <select className={input} value={f.category} onChange={set("category")}>
@@ -118,8 +126,11 @@ function SubmitForm() {
         </section>
 
         <section className="space-y-3 rounded-2xl border border-line bg-white p-5">
-          <label className={label}>Venue name
-            <input className={input} value={f.venue} onChange={set("venue")} placeholder="RVCE Main Auditorium" />
+          <div className={label}>Find the venue (required)
+            <PlaceSearch onPick={pickVenue} placeholder="Search the venue or area, e.g. Devanahalli Fort" className="mt-1" />
+            {spot && <p className="mt-1 text-xs text-green-700">{"\u2713"} Location set: {spot.label}</p>}
+          </div>          <label className={label}>Venue name
+            <input className={input} value={f.venue} onChange={set("venue")} placeholder="Bull Temple Grounds" />
           </label>
           <label className={label}>Address (optional)
             <input className={input} value={f.address} onChange={set("address")} placeholder="Mysore Road" />

@@ -20,6 +20,7 @@ export type EventItem = {
   organizer?: { id: number; name: string; verified_domain?: string | null } | null;
   status?: "pending" | "approved" | "rejected" | "cancelled" | "completed";
   going: number;
+  distance_km?: number; // only on "near a place" results
   external?: boolean;   // imported from a ticket seller: buy on their site
   red_flags?: string[]; // admin only
   reports?: number;     // admin only
@@ -46,6 +47,13 @@ export async function fetchEvents(): Promise<EventItem[]> {
   return data.events as EventItem[];
 }
 
+/** Events within radiusKm of a point, nearest first (each one has distance_km). */
+export async function fetchNearby(lat: number, lng: number, radiusKm: number): Promise<EventItem[]> {
+  const res = await fetch(`${API_URL}/api/events?lat=${lat}&lng=${lng}&radius_km=${radiusKm}&limit=100`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`API error ${res.status}`);
+  const data = await res.json();
+  return data.events as EventItem[];
+}
 export async function fetchEvent(id: string | number): Promise<EventItem | null> {
   const res = await fetch(`${API_URL}/api/events/${id}`, { cache: "no-store" });
   if (res.status === 404) return null;
