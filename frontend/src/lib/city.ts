@@ -14,7 +14,7 @@ const subscribe = (l: () => void) => { listeners.add(l); return () => listeners.
 
 function readCity() {
   if (city === undefined) {
-    try { city = localStorage.getItem(KEY) || "anywhere"; } catch { city = "anywhere"; }
+    city = "anywhere"; // the city dropdown was replaced by place search
   }
   return city;
 }

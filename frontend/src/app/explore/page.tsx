@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import CityPicker from "@/components/CityPicker";
 import EventCard from "@/components/EventCard";
 import PlaceSearch from "@/components/PlaceSearch";
 import { countCities, inCity, publishCities, useCity } from "@/lib/city";
@@ -90,7 +89,7 @@ export default function ExplorePage() {
           <p className="text-sm text-muted">Find events near any place</p>
           <h1 className="font-display text-3xl font-bold text-night md:text-4xl">Explore</h1>
         </div>
-        <CityPicker />
+        
       </header>
 
       <section className="mb-6 rounded-2xl border border-line bg-white p-4">
