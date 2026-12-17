@@ -13,7 +13,7 @@ from .utils import error, parse_utc, roles_required, to_iso_utc, utcnow_naive, v
 
 bp = Blueprint("events", __name__, url_prefix="/api")
 
-CATEGORIES = ("festival", "temple", "market", "community", "fest", "hackathon", "workshop", "meetup", "conference", "cultural", "sports", "other")
+CATEGORIES = ("festival", "temple", "market","music", "community", "fest", "hackathon", "workshop", "meetup", "conference", "cultural", "sports", "other")
 
 
 def serialize_event(event, going=None):
@@ -23,6 +23,7 @@ def serialize_event(event, going=None):
         "title": event.title,
         "description": event.description,
         "category": event.category,
+        "category_note": event.category_note,
         "start_utc": to_iso_utc(event.start_utc),
         "end_utc": to_iso_utc(event.end_utc),
         "timezone": event.timezone,
@@ -168,6 +169,22 @@ def get_event(event_id):
     return jsonify({"event": serialize_event(event, _going_counts([event.id]).get(event.id, 0))})
 
 
+def _clean_category_note(raw):
+    """For category "other": the organizer's own type, e.g. "Kambala". Returns (text, problem)."""
+    text = " ".join(str(raw or "").split())
+    example = "e.g. Kambala, Yakshagana, book fair"
+    if not text:
+        return None, f'You chose "Other", so say what kind of event it is ({example}).'
+    if len(text) < 3 or len(text) > 40:
+        return None, "The event type must be 3 to 40 characters."
+    letters = [c.lower() for c in text if c.isalpha()]
+    if len(letters) < 3 or len(set(letters)) < 3:
+        return None, f"That event type doesn't look right. Use real words ({example})."
+    if text.isascii() and not any(c in "aeiou" for c in letters):
+        return None, f"That event type doesn't look right. Use real words ({example})."
+    return text, None
+
+
 # ---------- organizer ----------
 
 @bp.post("/events")
@@ -186,6 +203,11 @@ def create_event():
         return error("Enter an event title.")
     if category not in CATEGORIES:
         return error(f"Category must be one of: {', '.join(CATEGORIES)}.")
+    category_note = None
+    if category == "other":
+        category_note, problem = _clean_category_note(data.get("category_note"))
+        if problem:
+            return error(problem)
     if start is None:
         return error("start_utc must be an ISO datetime with timezone, e.g. 2026-11-22T09:00:00+05:30.")
     if data.get("end_utc") and end is None:
@@ -224,6 +246,7 @@ def create_event():
         title=title,
         description=data.get("description"),
         category=category,
+        category_note=category_note,
         start_utc=start,
         end_utc=end,
         timezone=tz,

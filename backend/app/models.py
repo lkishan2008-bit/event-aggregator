@@ -82,7 +82,7 @@ class Event(db.Model):
 
     title = db.Column(db.String(200), nullable=False)
     description = db.Column(db.Text)
-    category = db.Column(db.String(50), index=True)    # fest, hackathon, workshop, meetup...
+    category_note = db.Column(db.String(40))  # the organizer's own type, when category is "other"
 
     start_utc = db.Column(db.DateTime(timezone=True), nullable=False, index=True)
     end_utc = db.Column(db.DateTime(timezone=True))

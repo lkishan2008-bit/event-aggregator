@@ -8,6 +8,7 @@ export type EventItem = {
   title: string;
   description: string | null;
   category: string;
+  category_note?: string | null; // the organizer's own type when category is "other"
   start_utc: string;
   end_utc: string | null;
   timezone: string;
@@ -38,6 +39,11 @@ export const CATEGORIES = [
   { key: "sports", label: "Sports" },
   { key: "community", label: "Community" },
 ] as const;
+
+/** The event's type to show: the organizer's own words for "other", otherwise the category. */
+export function categoryLabel(e: { category: string; category_note?: string | null }) {
+  return e.category === "other" && e.category_note ? e.category_note : e.category;
+}
 
 export async function fetchEvents(): Promise<EventItem[]> {
   const res = await fetch(`${API_URL}/api/events`, { cache: "no-store" });

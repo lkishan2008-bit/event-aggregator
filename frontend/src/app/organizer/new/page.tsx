@@ -18,7 +18,7 @@ function SubmitForm() {
   const router = useRouter();
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone; // e.g. Asia/Kolkata
   const [f, setF] = useState({
-    title: "", category: "festival", description: "", date: "", start: "", end: "",
+    title: "", category: "festival", categoryNote: "", description: "", date: "", start: "", end: "",
     venue: "", address: "", city: "Bengaluru", country: "IN", price: "0", currency: "INR", link: "",
   });
   const [error, setError] = useState("");
@@ -51,6 +51,11 @@ function SubmitForm() {
     e.preventDefault();
     setError("");
     if (!f.title.trim()) return setError("Enter the event title.");
+    if (f.category === "other") {
+      const note = f.categoryNote.trim();
+      if (!note) return setError('You chose "Other", so say what kind of event it is (e.g. Kambala, Yakshagana, book fair).');
+      if (note.length < 3 || note.length > 40) return setError("The event type must be 3 to 40 characters.");
+    }
     if (!f.date || !f.start) return setError("Choose the date and start time.");
     if (!f.venue.trim() || !f.city.trim()) return setError("Enter the venue name and city.");
     if (!spot) return setError("Pick the venue from the place suggestions, so people can find it on the map.");
@@ -70,6 +75,7 @@ function SubmitForm() {
         body: JSON.stringify({
           title: f.title.trim(),
           category: f.category,
+          category_note: f.category === "other" ? f.categoryNote.trim() : null,
           description: f.description.trim() || null,
           start_utc: start.toISOString(),
           end_utc: end ? end.toISOString() : null,
@@ -111,6 +117,11 @@ function SubmitForm() {
               {CATEGORY_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
           </label>
+          {f.category === "other" && (
+            <label className={label}>What kind of event is it? (required)
+              <input className={input} value={f.categoryNote} onChange={set("categoryNote")} maxLength={40} placeholder="e.g. Kambala, Yakshagana, book fair" />
+            </label>
+          )}
           <label className={label}>Description
             <textarea className={`${input} min-h-28`} value={f.description} onChange={set("description")} placeholder="What happens, who it's for, what to bring" />
           </label>

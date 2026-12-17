@@ -7,7 +7,7 @@ import RegisterBox from "@/components/RegisterBox";
 import ReportEvent from "@/components/ReportEvent";
 import Reviews from "@/components/Reviews";
 import SaveButton from "@/components/SaveButton";
-import { calendarUrl, directionsUrl, EventItem, fetchEvent, formatPrice, formatTimeRange, posterColor } from "@/lib/events";
+import { calendarUrl, categoryLabel, directionsUrl, EventItem, fetchEvent, formatPrice, formatTimeRange, posterColor } from "@/lib/events";
 
 export default function EventDetail({ id }: { id: string }) {
   const [event, setEvent] = useState<EventItem | null>(null);
