@@ -21,7 +21,7 @@ bp = Blueprint("trust", __name__, url_prefix="/api")
 
 REPORTS_TO_HIDE = 3
 REPORT_REASONS = ("fake", "scam", "wrong_details", "spam", "other")
-OFFICIAL_DOMAIN = re.compile(r"\.(edu|ac)(\.[a-z]{2})?$")       # rvce.edu.in, iisc.ac.in, mit.edu
+OFFICIAL_DOMAIN = re.compile(r"\.(edu|ac|gov|nic)(\.[a-z]{2})?$")  # rvce.edu.in, iisc.ac.in, karnataka.gov.in, nic.in
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[a-z]{2,}$", re.I)
 
 UPI_RE = re.compile(r"\b[\w.\-]{2,}@(?!gmail|yahoo|outlook|hotmail)[a-z]{2,}\b(?!\.[a-z])", re.I)   # name@okaxis (not name@site.com)
@@ -34,7 +34,9 @@ SPAM_WORDS = re.compile(r"\b(guaranteed|100% placement|limited seats only today|
 
 def verified_domain(user_id):
     v = OrganizerVerification.query.filter_by(user_id=user_id).first()
-    return v.domain if v and v.verified_at else None
+    if not v or not v.verified_at:
+        return None
+    return getattr(v, "domain", None) or (v.email or "").split("@")[-1] or "verified"
 
 
 @bp.get("/organizer/verification")
@@ -52,7 +54,7 @@ def verify_start():
     """Body: {"email": "club@rvce.edu.in"}. Sends a 6-digit code to that official email."""
     email = str((request.get_json(silent=True) or {}).get("email", "")).strip().lower()
     if not EMAIL_RE.match(email) or not OFFICIAL_DOMAIN.search(email.split("@")[-1]):
-        return error("Use your official college email, e.g. name@rvce.edu.in or name@iisc.ac.in.")
+        return error("That isn't an official email (.edu, .ac.in, .gov.in or .nic.in). Use one, or ask our team to verify you instead.")
     user = db.session.get(User, int(get_jwt_identity()))
     wait = seconds_until_resend(user, "org_verify")
     if wait:
@@ -84,8 +86,48 @@ def verify_confirm():
     return jsonify({"verified": True, "email": v.email})
 
 
-# ---------- red flags ----------
+@bp.post("/organizer/verify/request")
+@roles_required("organizer", "admin")
+def verify_request():
+    """Any organizer without an official email: ask our team to verify them."""
+    user = db.session.get(User, int(get_jwt_identity()))
+    v = OrganizerVerification.query.filter_by(user_id=user.id).first()
+    if v and v.verified_at:
+        return jsonify({"requested": False, "verified": True})
+    if not v:
+        db.session.add(OrganizerVerification(user_id=user.id, email=user.email))
+        db.session.commit()
+    return jsonify({"requested": True})
 
+
+@bp.get("/admin/verifications")
+@roles_required("admin")
+def list_verification_requests():
+    out = []
+    for v in OrganizerVerification.query.filter(OrganizerVerification.verified_at.is_(None)).all():
+        user = db.session.get(User, v.user_id)
+        if user:
+            out.append({"user_id": user.id, "name": user.name, "email": v.email or user.email,
+                        "events": Event.query.filter_by(organizer_id=user.id).count()})
+    return jsonify({"requests": out})
+
+
+@bp.post("/admin/verifications/<int:user_id>/approve")
+@roles_required("admin")
+def approve_verification(user_id):
+    v = OrganizerVerification.query.filter_by(user_id=user_id).first()
+    if not v:
+        user = db.session.get(User, user_id)
+        if not user:
+            return error("Organizer not found.", 404)
+        v = OrganizerVerification(user_id=user_id, email=user.email)
+        db.session.add(v)
+    v.verified_at = utcnow_naive()
+    db.session.commit()
+    return jsonify({"verified": True})
+
+
+# ---------- red flags ----------
 def red_flags(event):
     """Reasons an admin should look twice at this event (empty list = looks fine)."""
     flags = []

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import AdminVerifications from "@/components/AdminVerifications";
 import { useEffect, useState } from "react";
 import RoleGate from "@/components/RoleGate";
 import StatusBadge from "@/components/StatusBadge";

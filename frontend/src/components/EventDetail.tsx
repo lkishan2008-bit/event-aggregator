@@ -77,7 +77,7 @@ export default function EventDetail({ id }: { id: string }) {
       <div className="relative mt-4 flex aspect-[16/9] items-end overflow-hidden rounded-2xl p-5 md:aspect-[21/9] md:p-8" style={{ background: posterColor(event) }}>
         <div className="absolute left-4 top-4 flex gap-1.5 md:left-6 md:top-6">
           {event.is_free && <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-white">Free</span>}
-          <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-medium capitalize text-white">{event.category}</span>
+          <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-medium capitalize text-white">{categoryLabel(event)}</span>
         </div>
         <h1 className="font-display text-3xl font-bold leading-tight text-white md:text-5xl">{event.title}</h1>
       </div>
@@ -104,8 +104,8 @@ export default function EventDetail({ id }: { id: string }) {
                 <p className="mt-0.5 font-medium text-night">
                   {event.organizer.name}
                   {event.organizer.verified_domain && (
-                    <span className="ml-2 rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-800" title={`Verified with an @${event.organizer.verified_domain} email`}>
-                      {"\u2713"} Verified {"\u00b7"} {event.organizer.verified_domain}
+                    <span className="ml-2 rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-800"title="This organizer was checked by our team">
+                      {"\u2713"} Verified organizer
                     </span>
                   )}
                 </p>
