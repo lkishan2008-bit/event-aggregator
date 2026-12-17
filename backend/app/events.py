@@ -1,3 +1,4 @@
+from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 
 from flask import Blueprint, jsonify, request
@@ -169,6 +170,50 @@ def get_event(event_id):
     return jsonify({"event": serialize_event(event, _going_counts([event.id]).get(event.id, 0))})
 
 
+SHORTENERS = ("bit.ly", "tinyurl.com", "t.co", "goo.gl", "is.gd", "cutt.ly", "rb.gy", "shorturl.at", "tiny.cc", "ow.ly", "buff.ly", "rebrand.ly")
+
+
+def _looks_like_junk(text):
+    """True for obvious keyboard-mash like "Ndhdh", "aaaa" or "asdf"."""
+    letters = [c.lower() for c in text if c.isalpha()]
+    if len(letters) < 3 or len(set(letters)) < 3:
+        return True
+    words = [w for w in text.split() if w.isascii() and w.isalpha() and len(w) >= 4]
+    return bool(words) and all(not any(c in "aeiouy" for c in w.lower()) for w in words)
+
+
+def _check_link(url):
+    """Registration link: https only, a real address, no short links, and it must open. Returns a problem or None."""
+    import ipaddress
+    from urllib.error import HTTPError
+    from urllib.parse import urlparse
+    from urllib.request import Request, urlopen
+
+    if not url:
+        return None
+    parts = urlparse(url)
+    host = (parts.hostname or "").lower()
+    if len(url) > 500 or parts.scheme != "https" or "." not in host or " " in url:
+        return "The registration link must be a full web address starting with https://"
+    if host.removeprefix("www.") in SHORTENERS:
+        return "Please use the real website link, not a short link like bit.ly."
+    try:
+        if ipaddress.ip_address(host).is_private or host == "localhost":
+            return "The registration link must be a public website."
+    except ValueError:
+        pass  # a normal name like example.com, not an IP address
+    try:
+        req = Request(url, headers={"User-Agent": "EventAggregator/1.0 (+https://event-aggregator-nu.vercel.app)"})
+        with urlopen(req, timeout=6):
+            pass
+    except HTTPError as exc:
+        if exc.code not in (401, 403, 405, 429):  # these mean the site exists but blocks robots
+            return "The registration link doesn't open. Check it and try again."
+    except Exception:
+        return "The registration link doesn't open. Check it and try again."
+    return None
+
+
 def _clean_category_note(raw):
     """For category "other": the organizer's own type, e.g. "Kambala". Returns (text, problem)."""
     text = " ".join(str(raw or "").split())
@@ -201,6 +246,13 @@ def create_event():
 
     if not title:
         return error("Enter an event title.")
+    if len(title) < 5 or len(title) > 120:
+        return error("The title must be 5 to 120 characters.")
+    if _looks_like_junk(title):
+        return error("That title doesn't look like a real event name.")
+    description = (data.get("description") or "").strip()
+    if len(description) < 30:
+        return error("Describe the event in at least 30 characters: what happens and who it's for.")    
     if category not in CATEGORIES:
         return error(f"Category must be one of: {', '.join(CATEGORIES)}.")
     category_note = None
@@ -216,6 +268,8 @@ def create_event():
         return error("The event can't end before it starts.")
     if aware(start) < aware(utcnow_naive()):
         return error("The event start time is in the past.")
+    if aware(start) > aware(utcnow_naive()) + timedelta(days=366):
+        return error("The event must start within the next 12 months.")
     if not valid_timezone(tz):
         return error("timezone must be an IANA name, e.g. Asia/Kolkata.")
 
@@ -234,6 +288,13 @@ def create_event():
     country = (venue_data.get("country_code") or "").strip().upper()
     if not venue_name or not city or len(country) != 2:
         return error("venue needs name, city and a 2-letter country_code.")
+    lat, lng = venue_data.get("latitude"), venue_data.get("longitude")
+    if not isinstance(lat, (int, float)) or not isinstance(lng, (int, float)) or not (-90 <= lat <= 90 and -180 <= lng <= 180):
+        return error("Pick the venue from the place suggestions so it has a map location.")
+    link = (data.get("registration_url") or "").strip()
+    link_problem = _check_link(link)
+    if link_problem:
+        return error(link_problem)
 
     venue = Venue(
         name=venue_name, address=venue_data.get("address"), city=city, country_code=country,
@@ -244,7 +305,7 @@ def create_event():
         organizer_id=int(get_jwt_identity()),
         venue=venue,
         title=title,
-        description=data.get("description"),
+        description=description,   
         category=category,
         category_note=category_note,
         start_utc=start,
@@ -254,7 +315,7 @@ def create_event():
         currency=currency,
         is_free=(price == 0),
         poster_url=data.get("poster_url"),
-        registration_url=data.get("registration_url"),
+        registration_url=link or None,
         source_url=data.get("source_url"),
         status="approved" if role == "admin" else "pending",
     )

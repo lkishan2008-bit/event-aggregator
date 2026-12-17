@@ -56,6 +56,9 @@ function SubmitForm() {
       if (!note) return setError('You chose "Other", so say what kind of event it is (e.g. Kambala, Yakshagana, book fair).');
       if (note.length < 3 || note.length > 40) return setError("The event type must be 3 to 40 characters.");
     }
+    if (f.title.trim().length < 5) return setError("The title must be at least 5 characters.");
+    if (f.description.trim().length < 30) return setError("Describe the event in at least 30 characters: what happens and who it's for.");
+    if (f.link.trim() && !/^https:\/\/[^\s/]+\.[^\s]+$/.test(f.link.trim())) return setError("The registration link must start with https://");
     if (!f.date || !f.start) return setError("Choose the date and start time.");
     if (!f.venue.trim() || !f.city.trim()) return setError("Enter the venue name and city.");
     if (!spot) return setError("Pick the venue from the place suggestions, so people can find it on the map.");
@@ -67,6 +70,7 @@ function SubmitForm() {
     const end = f.end ? new Date(`${f.date}T${f.end}`) : null;
     if (end && end <= start) return setError("End time must be after the start time.");
     if (start < new Date()) return setError("The start time is in the past.");
+    if (start.getTime() > Date.now() + 366 * 86400000) return setError("The event must start within the next 12 months.");
 
     setBusy(true);
     try {
