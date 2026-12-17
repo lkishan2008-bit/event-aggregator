@@ -10,8 +10,8 @@ import { Place } from "@/lib/places";
 import { apiFetch } from "@/lib/auth";
 
 const CATEGORY_OPTIONS = [
-  ["festival", "Festival"], ["temple", "Temple fair"], ["market", "Market"], ["community", "Community"], ["fest", "College fest"], ["hackathon", "Hackathon"], ["workshop", "Workshop"], ["meetup", "Meetup"],
-  ["conference", "Conference"], ["cultural", "Cultural"], ["sports", "Sports"], ["other", "Other"],
+  ["festival", "Festival"], ["temple", "Temple fair"], ["market", "Market"], ["music", "Music & concert"],
+  ["cultural", "Cultural"], ["sports", "Sports"], ["community", "Community"], ["other", "Other"],
 ];
 
 function SubmitForm() {

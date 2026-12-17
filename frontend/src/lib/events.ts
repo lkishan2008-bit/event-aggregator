@@ -33,11 +33,10 @@ export const CATEGORIES = [
   { key: "festival", label: "Festivals" },
   { key: "temple", label: "Temple fairs" },
   { key: "market", label: "Markets" },
+    { key: "music", label: "Music & concerts" },
+  { key: "cultural", label: "Cultural" },
+  { key: "sports", label: "Sports" },
   { key: "community", label: "Community" },
-  { key: "fest", label: "College fests" },
-  { key: "hackathon", label: "Hackathons" },
-  { key: "workshop", label: "Workshops" },
-  { key: "meetup", label: "Meetups" },
 ] as const;
 
 export async function fetchEvents(): Promise<EventItem[]> {
