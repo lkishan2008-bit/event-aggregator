@@ -15,7 +15,7 @@ function skippedPicker() {
 }
 
 /** "Pick what you like" card shown once to logged-in users who haven't chosen interests. */
-function InterestPicker({ onDone }: { onDone: () => void }) {
+function InterestPicker({ onDone, onChange }: { onDone: () => void; onChange: (picked: string[]) => void }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -23,7 +23,9 @@ function InterestPicker({ onDone }: { onDone: () => void }) {
 
   function toggle(key: string) {
     setError("");
-    setPicked(picked.includes(key) ? picked.filter((k) => k !== key) : [...picked, key]);
+    const next = picked.includes(key) ? picked.filter((k) => k !== key) : [...picked, key];
+    setPicked(next);
+    onChange(next); // filter the rows below straight away
   }
 
   async function save() {
@@ -80,6 +82,7 @@ export default function ForYou() {
   const [rows, setRows] = useState<HomeRow[] | null>(null);
   const [needsInterests, setNeedsInterests] = useState(false);
   const [version, setVersion] = useState(0);
+  const [preview, setPreview] = useState<string[]>([]); // categories tapped in the picker, before saving
   const city = useCity();
 
   useEffect(() => {
@@ -105,7 +108,10 @@ export default function ForYou() {
   if (shown.length === 0 && !showPicker) return null;
   return (
     <div className="mb-8 space-y-6">
-      {showPicker && <InterestPicker onDone={() => { setNeedsInterests(false); setVersion((v) => v + 1); }} />}
+      {showPicker && <InterestPicker onChange={setPreview} onDone={() => { setPreview([]); setNeedsInterests(false); setVersion((v) => v + 1); }} />}
+      {showPicker && preview.length > 0 && shown.length === 0 && (
+        <p className="text-sm text-muted">No upcoming events in these categories yet.</p>
+      )}
 
       {shown.map((row) => (
         <section key={row.key}>
