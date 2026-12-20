@@ -1,4 +1,3 @@
-import CityPicker from "@/components/CityPicker";
 import EventFeed from "@/components/EventFeed";
 import ForYou from "@/components/ForYou";
 import UserBadge from "@/components/UserBadge";
@@ -12,7 +11,7 @@ export default function Home() {
           <h1 className="font-display text-3xl font-bold text-night md:text-4xl">What&apos;s on</h1>
         </div>
         <div className="flex items-center gap-3">
-          <CityPicker />
+          
           {/* on laptops the badge is in the top bar */}
           <div className="md:hidden"><UserBadge /></div>
         </div>
