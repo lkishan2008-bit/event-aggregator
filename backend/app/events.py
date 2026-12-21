@@ -153,6 +153,23 @@ def search_places():
     return jsonify({"features": data.get("features", [])})
 
 
+@bp.get("/discover")
+def discover_place():
+    """Taste / See / Do around a point (OpenStreetMap), plus Wikivoyage tips when the town has a page."""
+    from flask import current_app
+    from .discover import discover
+
+    lat = request.args.get("lat", type=float)
+    lng = request.args.get("lng", type=float)
+    if lat is None or lng is None or not (-90 <= lat <= 90 and -180 <= lng <= 180):
+        return error("lat and lng are required.")
+    name = (request.args.get("name") or "").strip()[:80]
+    try:
+        return jsonify(discover(lat, lng, name))
+    except Exception as exc:
+        current_app.logger.warning("discover failed: %s", exc)
+        return error("Places aren't available right now. Try again in a minute.", 502)
+
 @bp.get("/events/<int:event_id>")
 def get_event(event_id):
     event = db.session.get(Event, event_id)

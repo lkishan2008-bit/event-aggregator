@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import EventCard from "@/components/EventCard";
 import PlaceSearch from "@/components/PlaceSearch";
+import DiscoverTabs from "@/components/DiscoverTabs";
 import { countCities, inCity, publishCities, useCity } from "@/lib/city";
 import { CATEGORIES, EventItem, fetchEvents, fetchNearby, isThisWeekend } from "@/lib/events";
 import { Place } from "@/lib/places";
@@ -115,6 +116,7 @@ export default function ExplorePage() {
           </div>
         )}
         {nearbyMsg && <p className="mt-2 text-sm text-muted">{nearbyMsg}</p>}
+        {place && <DiscoverTabs key={`${place.lat},${place.lng}`} place={place} showEvents={false} />}
       </section>
 
       {status === "error" && (
