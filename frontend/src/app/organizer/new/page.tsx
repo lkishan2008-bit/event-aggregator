@@ -139,6 +139,14 @@ function SubmitForm() {
             <label className={label}>Ends (optional)<TimePicker optional value={f.end} onChange={(v) => setF((cur) => ({ ...cur, end: v }))} /></label>
           </div>
           <p className="text-xs text-muted">Times are in your timezone: {timezone}</p>
+          {f.start && f.end && (() => {
+            const [sh, sm] = f.start.split(":").map(Number);
+            const [eh, em] = f.end.split(":").map(Number);
+            const mins = eh * 60 + em - (sh * 60 + sm);
+            return mins > 0
+              ? <p className="text-sm font-medium text-night">Event length: {Math.floor(mins / 60)} hr {mins % 60} min</p>
+              : <p className="text-sm text-red-600">The end time is before the start time.</p>;
+          })()}
         </section>
 
         <section className="space-y-3 rounded-2xl border border-line bg-white p-5">
