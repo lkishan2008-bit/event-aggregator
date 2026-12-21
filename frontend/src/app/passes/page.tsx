@@ -88,7 +88,13 @@ function Passes() {
 
   if (error) return <p className="rounded-2xl border border-line bg-white px-4 py-10 text-center text-sm text-muted">{error}</p>;
   if (!passes) return <div className="h-48 animate-pulse rounded-2xl bg-line/60" />;
-  if (passes.length === 0) {
+  // only events that haven't ended yet (no end time = 2 hours after the start)
+  const live = passes.filter((r) => {
+    const e = r.event!;
+    const endMs = e.end_utc ? Date.parse(e.end_utc) : Date.parse(e.start_utc) + 2 * 3600_000;
+    return endMs > Date.now();
+  });
+  if (live.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-line px-4 py-10 text-center text-sm text-muted">
         <p>No passes yet. Register for an event and your QR pass will appear here.</p>
@@ -96,7 +102,7 @@ function Passes() {
       </div>
     );
   }
-  return <div className="grid gap-4 lg:grid-cols-2">{passes.map((r) => <PassCard key={r.id} reg={r} onCancelled={() => setPasses((prev) => (prev ?? []).filter((x) => x.id !== r.id))} />)}</div>;
+  return <div className="grid gap-4 lg:grid-cols-2">{live.map((r) => <PassCard key={r.id} reg={r} onCancelled={() => setPasses((prev) => (prev ?? []).filter((x) => x.id !== r.id))} />)}</div>;
 }
 
 export default function PassesPage() {
