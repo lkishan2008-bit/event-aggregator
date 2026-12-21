@@ -23,6 +23,12 @@ REPORTS_TO_HIDE = 3
 REPORT_REASONS = ("fake", "scam", "wrong_details", "spam", "other")
 OFFICIAL_DOMAIN = re.compile(r"\.(edu|ac|gov|nic)(\.[a-z]{2})?$")  # rvce.edu.in, iisc.ac.in, karnataka.gov.in, nic.in
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[a-z]{2,}$", re.I)
+DISPOSABLE_DOMAINS = {  # throwaway inboxes, often used for spam
+    "mailinator.com", "guerrillamail.com", "guerrillamail.info", "sharklasers.com", "10minutemail.com",
+    "tempmail.com", "temp-mail.org", "yopmail.com", "trashmail.com", "getnada.com", "dispostable.com",
+    "maildrop.cc", "throwawaymail.com", "fakeinbox.com", "mintemail.com", "emailondeck.com", "moakt.com",
+    "tempail.com", "mohmal.com", "mailnesia.com", "burnermail.io", "spamgourmet.com",
+}
 
 UPI_RE = re.compile(r"\b[\w.\-]{2,}@(?!gmail|yahoo|outlook|hotmail)[a-z]{2,}\b(?!\.[a-z])", re.I)   # name@okaxis (not name@site.com)
 PHONE_RE = re.compile(r"(?:\+91[\s-]?)?\b[6-9]\d{9}\b")
@@ -53,8 +59,11 @@ def verification_status():
 def verify_start():
     """Body: {"email": "club@rvce.edu.in"}. Sends a 6-digit code to that official email."""
     email = str((request.get_json(silent=True) or {}).get("email", "")).strip().lower()
-    if not EMAIL_RE.match(email) or not OFFICIAL_DOMAIN.search(email.split("@")[-1]):
-        return error("That isn't an official email (.edu, .ac.in, .gov.in or .nic.in). Use one, or ask our team to verify you instead.")
+    domain = email.split("@")[-1]
+    if not EMAIL_RE.match(email):
+        return error("Enter a valid email address.")
+    if domain in DISPOSABLE_DOMAINS or any(domain.endswith("." + d) for d in DISPOSABLE_DOMAINS):
+        return error("Temporary or throwaway emails can't be used. Use your real email.")
     user = db.session.get(User, int(get_jwt_identity()))
     wait = seconds_until_resend(user, "org_verify")
     if wait:

@@ -9,7 +9,7 @@ from sqlalchemy import func, or_
 from .extensions import db
 from .models import Event, Registration, Venue
 from .rating_stats import event_rating, organizer_rating
-from .trust import red_flags, report_count, verified_domain
+from .trust import OFFICIAL_DOMAIN, red_flags, report_count, verified_domain
 from .utils import error, parse_utc, roles_required, to_iso_utc, utcnow_naive, valid_timezone
 
 bp = Blueprint("events", __name__, url_prefix="/api")
@@ -321,8 +321,14 @@ def create_event():
     )
     db.session.add(event)
     db.session.flush()
-    # verified organizers skip the queue when the automatic checks find nothing suspicious
-    if role != "admin" and verified_domain(event.organizer_id) and not red_flags(event):
+    # verified organizers skip the queue when the automatic checks find nothing suspicious.
+    # Official emails are trusted at once; others after their first event was approved by an admin.
+    domain = verified_domain(event.organizer_id)
+    official = bool(domain and OFFICIAL_DOMAIN.search(domain))
+    has_history = Event.query.filter(
+        Event.organizer_id == event.organizer_id, Event.status == "approved", Event.id != event.id,
+    ).first() is not None
+    if role != "admin" and domain and (official or has_history) and not red_flags(event):
         event.status = "approved"
     db.session.commit()
     return jsonify({"event": serialize_event(event)}), 201

@@ -38,11 +38,11 @@ export default function VerifyOrganizer() {
     <div className="mb-5 rounded-2xl border border-line bg-white p-4">
       <p className="font-display text-lg font-bold text-night">Get verified</p>
       <p className="mt-1 text-sm text-muted">
-        Have an official email (like temple@karnataka.gov.in or club@college.edu.in)? Confirm it to get verified instantly. Verified organizers get a badge and their events go live faster.
+        Confirm your email with a code to get the Verified badge. Your first event is checked by our team; after that, your events go live straight away.
       </p>
       {step === "email" ? (
         <form className="mt-3 flex flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); run(async () => { await apiFetch("/api/organizer/verify/start", { method: "POST", body: JSON.stringify({ email }) }); setStep("code"); }); }}>
-          <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@college.edu.in or name@dept.gov.in" className="min-w-0 flex-1 rounded-full border border-line px-4 py-2.5 text-sm outline-none focus:border-ink" />
+          <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email, e.g. name@gmail.com" className="min-w-0 flex-1 rounded-full border border-line px-4 py-2.5 text-sm outline-none focus:border-ink" />
           <button disabled={busy} className="rounded-full bg-night px-5 py-2.5 text-sm font-medium text-white disabled:opacity-60">{busy ? "Sending\u2026" : "Send code"}</button>
         </form>
       ) : (
