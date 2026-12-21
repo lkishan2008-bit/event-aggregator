@@ -1,5 +1,6 @@
 import EventFeed from "@/components/EventFeed";
 import ForYou from "@/components/ForYou";
+import TravellerCard from "@/components/TravellerCard";
 import UserBadge from "@/components/UserBadge";
 
 export default function Home() {
@@ -16,6 +17,7 @@ export default function Home() {
           <div className="md:hidden"><UserBadge /></div>
         </div>
       </header>
+      <TravellerCard />
       <ForYou />
       <EventFeed />
     </main>
