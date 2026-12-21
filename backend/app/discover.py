@@ -13,7 +13,11 @@ from urllib.request import Request, urlopen
 from .places import haversine_km
 
 UA = {"User-Agent": "EventAggregator/1.0 (+https://event-aggregator-nu.vercel.app)"}
-OVERPASS_URLS = ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter")
+OVERPASS_URLS = (
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+)
 RADIUS_M = 6000
 PER_TAB = 30
 CACHE_SECONDS = 6 * 3600
@@ -61,14 +65,17 @@ def _query(lat, lng):
 
 def _overpass(query):
     body = urlencode({"data": query}).encode()
-    last = None
+    errors = []
     for url in OVERPASS_URLS:
         try:
             with urlopen(Request(url, data=body, headers=UA), timeout=25) as res:
-                return json.loads(res.read().decode("utf-8")).get("elements", [])
+                raw = res.read().decode("utf-8", "replace")
+            if not raw.lstrip().startswith("{"):
+                raise ValueError("sent a page instead of data: " + raw[:120].replace("\n", " "))
+            return json.loads(raw).get("elements", [])
         except Exception as exc:  # busy or down: try the next server
-            last = exc
-    raise last
+            errors.append(f"{url.split('/')[2]}: {exc}")
+    raise RuntimeError("; ".join(errors))
 
 
 def _classify(tags):
