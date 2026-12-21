@@ -6,6 +6,7 @@ import { FormEvent, useState } from "react";
 import PosterFill, { PosterFields } from "@/components/PosterFill";
 import PlaceSearch from "@/components/PlaceSearch";
 import RoleGate from "@/components/RoleGate";
+import TimePicker from "@/components/TimePicker";
 import { Place } from "@/lib/places";
 import { apiFetch } from "@/lib/auth";
 
@@ -134,8 +135,8 @@ function SubmitForm() {
         <section className="space-y-3 rounded-2xl border border-line bg-white p-5">
           <div className="grid gap-3 sm:grid-cols-3">
             <label className={label}>Date<input type="date" className={input} value={f.date} onChange={set("date")} /></label>
-            <label className={label}>Starts<input type="time" className={input} value={f.start} onChange={set("start")} /></label>
-            <label className={label}>Ends (optional)<input type="time" className={input} value={f.end} onChange={set("end")} /></label>
+            <label className={label}>Starts<TimePicker value={f.start} onChange={(v) => setF((cur) => ({ ...cur, start: v }))} /></label>
+            <label className={label}>Ends (optional)<TimePicker optional value={f.end} onChange={(v) => setF((cur) => ({ ...cur, end: v }))} /></label>
           </div>
           <p className="text-xs text-muted">Times are in your timezone: {timezone}</p>
         </section>
