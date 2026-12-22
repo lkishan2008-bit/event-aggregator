@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import MapView, { MapPoint } from "@/components/MapView";
 import EventCard from "@/components/EventCard";
 import { API_URL, EventItem, fetchNearby } from "@/lib/events";
 import { Place } from "@/lib/places";
@@ -22,6 +23,7 @@ export default function DiscoverTabs({ place, showEvents = true }: { place: Plac
   const [events, setEvents] = useState<EventItem[]>([]);
   const [error, setError] = useState("");
   const [tab, setTab] = useState<Tab>(showEvents ? "happening" : "see");
+  const [view, setView] = useState<"list" | "map">("list");
 
   useEffect(() => {
     let cancelled = false;
@@ -48,6 +50,25 @@ export default function DiscoverTabs({ place, showEvents = true }: { place: Plac
   const tip = !data?.tips ? undefined : tab === "see" ? data.tips.see : tab === "taste" ? data.tips.eat : tab === "do" ? data.tips.do : undefined;
   const spots = data && tab !== "happening" ? data[tab] : [];
 
+  // every pin for the map: places (see / taste / do) and events with a map location
+  const points = useMemo<MapPoint[]>(() => {
+    const out: MapPoint[] = [];
+    const colors = { see: "#1D9E75", taste: "#BA7517", do: "#7F77DD" } as const;
+    if (data) {
+      (["see", "taste", "do"] as const).forEach((g) => data[g].forEach((s) => out.push({
+        lat: s.lat, lng: s.lng, name: s.name, label: `${s.type} \u00b7 ${away(s.distance_km)}`,
+        color: colors[g], href: mapsUrl(s), external: true,
+      })));
+    }
+    events.forEach((e) => {
+      const v = e.venue as unknown as { latitude?: number | null; longitude?: number | null; name?: string } | null | undefined;
+      if (v?.latitude != null && v?.longitude != null) {
+        out.push({ lat: v.latitude, lng: v.longitude, name: e.title, label: `Event \u00b7 ${v.name ?? ""}`, color: "#E24B4A", href: `/events/${e.id}` });
+      }
+    });
+    return out;
+  }, [data, events]);
+
   return (
     <div className="mt-4">
       <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1">
@@ -62,7 +83,26 @@ export default function DiscoverTabs({ place, showEvents = true }: { place: Plac
         ))}
       </div>
 
-      {tab === "happening" ? (
+      <div className="mt-3 flex justify-end">
+        <button type="button" onClick={() => setView(view === "list" ? "map" : "list")}
+          className="rounded-full border border-line bg-white px-3.5 py-1.5 text-sm font-medium text-night hover:border-muted">
+          {view === "list" ? "Map view" : "List view"}
+        </button>
+      </div>
+      {view === "map" ? (
+        !data && !error ? <div className="mt-3 h-80 animate-pulse rounded-2xl bg-line/60" /> : (
+          <div className="mt-3">
+            <MapView center={{ lat: place.lat, lng: place.lng }} points={points} />
+            <div className="mt-2 flex flex-wrap gap-3 text-xs text-muted">
+              <span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-full" style={{ background: "#E24B4A" }} />Events</span>
+              <span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-full" style={{ background: "#1D9E75" }} />See</span>
+              <span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-full" style={{ background: "#BA7517" }} />Taste</span>
+              <span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-full" style={{ background: "#7F77DD" }} />Do</span>
+              <span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-full" style={{ background: "#378ADD" }} />The place you searched</span>
+            </div>
+          </div>
+        )
+      ) : tab === "happening" ? (
         events.length === 0
           ? <p className="mt-3 text-sm text-muted">No events within 25 km yet.</p>
           : <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{events.map((e) => <EventCard key={e.id} event={e} weekend={false} />)}</div>
