@@ -106,7 +106,7 @@ def _is_famous(place_name, label, guide, town):
     if not guide:
         return False
     low = place_name.lower()
-    if len(low) > 4 and low in guide:
+    if len(low) > 4 and low in guide and low not in STOP_WORDS:
         return True
     words = [w for w in re.findall(r"[a-z]+", low) if w not in STOP_WORDS and w != town and len(w) > 2]
     if not words:
@@ -133,7 +133,7 @@ def discover(lat, lng, name=""):
             p = f.get("properties") or {}
             coords = (f.get("geometry") or {}).get("coordinates") or []
             title = (p.get("name") or "").strip()
-            if not title or len(coords) != 2:
+            if not title or len(coords) != 2 or all(w in STOP_WORDS for w in re.findall(r"[a-z]+", title.lower())):
                 continue
             group, label = _classify({p.get("osm_key"): p.get("osm_value"), "religion": RELIGION_BY_WORD.get(word)})
             low = title.lower()
