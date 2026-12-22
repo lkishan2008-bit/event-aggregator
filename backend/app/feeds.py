@@ -29,6 +29,7 @@ from .extensions import db
 from .models import Event, EventSource, User, Venue
 from .poster import find_category, find_price
 from .trust import verified_domain
+from .notices import notify_changes, snapshot
 from .utils import error, roles_required, to_iso_utc, utcnow_naive, valid_timezone
 
 bp = Blueprint("feeds", __name__, url_prefix="/api")
@@ -197,7 +198,9 @@ def sync_source(source, data=None):
 
         if it["cancelled"]:
             if event and event.status != "cancelled":
+                before = snapshot(event)
                 event.status = "cancelled"
+                notify_changes(event, before)
                 counts["cancelled"] += 1
             continue
         if ends < now or it["start"] > horizon:
@@ -215,11 +218,13 @@ def sync_source(source, data=None):
             )
             db.session.add(event)
             counts["created"] += 1
+            before = None
         else:
             changed = (event.title, event.start_utc, event.end_utc, event.description) != (it["title"], it["start"], it["end"], it["description"])
             if not changed and (event.venue.name if event.venue else None) == (it["location"] or "See event details").partition(",")[0].strip():
                 continue
             counts["updated"] += 1
+            before = snapshot(event)
 
         event.title = it["title"]
         event.description = it["description"]
@@ -228,6 +233,8 @@ def sync_source(source, data=None):
         event.timezone = it["timezone"]
         event.registration_url = it["url"] or event.registration_url
         event.venue = _venue_for(source, it["location"], it)
+        if before is not None:
+            notify_changes(event, before)
 
     source.last_synced_at = now
     source.last_result = ", ".join(f"{v} {k}" for k, v in counts.items())

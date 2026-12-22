@@ -217,3 +217,15 @@ class UserInterest(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
     category = db.Column(db.String(50), nullable=False)
+
+
+class Notice(db.Model):
+    """In-app message: an event you registered for or saved changed time or place, or was cancelled."""
+    __tablename__ = "notices"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    event_id = db.Column(db.Integer, db.ForeignKey("events.id"), nullable=False)
+    message = db.Column(db.String(500), nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), default=utcnow, nullable=False)
+    read_at = db.Column(db.DateTime(timezone=True))

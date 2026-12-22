@@ -10,6 +10,7 @@ from .extensions import db
 from .models import Event, Registration, Venue
 from .rating_stats import event_rating, organizer_rating
 from .trust import OFFICIAL_DOMAIN, red_flags, report_count, verified_domain
+from .notices import notify_changes, snapshot
 from .utils import error, parse_utc, roles_required, to_iso_utc, utcnow_naive, valid_timezone
 
 bp = Blueprint("events", __name__, url_prefix="/api")
@@ -405,3 +406,108 @@ def _cache_discover(resp):
     if request.path.endswith("/discover") and resp.status_code == 200:
         resp.headers["Cache-Control"] = "public, max-age=3600, s-maxage=21600, stale-while-revalidate=86400"
     return resp
+
+
+# ---------- organizers change or cancel their own events ----------
+
+def _can_edit(event):
+    return get_jwt().get("role") == "admin" or event.organizer_id == int(get_jwt_identity())
+
+
+def _fail(message):
+    db.session.rollback()  # throw away half-made changes
+    return error(message)
+
+
+@bp.patch("/events/<int:event_id>")
+@roles_required("organizer", "admin")
+def edit_event(event_id):
+    """Change an event. Everyone who registered or saved it is told about a new time or venue."""
+    event = db.session.get(Event, event_id)
+    if not event or not _can_edit(event):
+        return error("Event not found.", 404)
+    if event.status in ("cancelled", "rejected", "completed"):
+        return error("This event can't be edited any more.")
+    data = request.get_json(silent=True) or {}
+    before = snapshot(event)
+    text_changed = False
+
+    if "title" in data:
+        title = (data.get("title") or "").strip()
+        if len(title) < 5 or len(title) > 120 or _looks_like_junk(title):
+            return _fail("The title must be 5 to 120 characters and look like a real event name.")
+        text_changed |= title != event.title
+        event.title = title
+    if "description" in data:
+        description = (data.get("description") or "").strip()
+        if len(description) < 30:
+            return _fail("Describe the event in at least 30 characters: what happens and who it's for.")
+        text_changed |= description != (event.description or "")
+        event.description = description
+    if "timezone" in data:
+        if not valid_timezone(data.get("timezone")):
+            return _fail("timezone must be an IANA name, e.g. Asia/Kolkata.")
+        event.timezone = data["timezone"]
+    if "start_utc" in data:
+        start = parse_utc(data.get("start_utc"))
+        if start is None:
+            return _fail("start_utc must be an ISO datetime with timezone.")
+        if aware(start) < aware(utcnow_naive()):
+            return _fail("The event start time is in the past.")
+        if aware(start) > aware(utcnow_naive()) + timedelta(days=366):
+            return _fail("The event must start within the next 12 months.")
+        event.start_utc = start
+    if "end_utc" in data:
+        end = parse_utc(data.get("end_utc")) if data.get("end_utc") else None
+        if data.get("end_utc") and end is None:
+            return _fail("end_utc must be an ISO datetime with timezone.")
+        event.end_utc = end
+    if event.end_utc is not None and aware(event.end_utc) < aware(event.start_utc):
+        return _fail("The event can't end before it starts.")
+    if "venue" in data:
+        v = data.get("venue") or {}
+        name, city = (v.get("name") or "").strip(), (v.get("city") or "").strip()
+        country = (v.get("country_code") or "").strip().upper()
+        lat, lng = v.get("latitude"), v.get("longitude")
+        if not name or not city or len(country) != 2:
+            return _fail("venue needs name, city and a 2-letter country_code.")
+        if not isinstance(lat, (int, float)) or not isinstance(lng, (int, float)) or not (-90 <= lat <= 90 and -180 <= lng <= 180):
+            return _fail("Pick the venue from the place suggestions so it has a map location.")
+        event.venue = Venue(name=name, address=v.get("address"), city=city, country_code=country,
+                            latitude=lat, longitude=lng)
+    if "registration_url" in data:
+        link = (data.get("registration_url") or "").strip()
+        problem = _check_link(link)
+        if problem:
+            return _fail(problem)
+        event.registration_url = link or None
+
+    # a new name or description goes back to review, unless the organizer is trusted
+    if text_changed and get_jwt().get("role") != "admin" and event.status == "approved":
+        domain = verified_domain(event.organizer_id)
+        official = bool(domain and OFFICIAL_DOMAIN.search(domain))
+        has_history = Event.query.filter(
+            Event.organizer_id == event.organizer_id, Event.status == "approved", Event.id != event.id,
+        ).first() is not None
+        if not (domain and (official or has_history)) or red_flags(event):
+            event.status = "pending"
+
+    told = notify_changes(event, before) if event.status == "approved" else 0
+    db.session.commit()
+    return jsonify({"event": serialize_event(event), "people_told": told})
+
+
+@bp.post("/events/<int:event_id>/cancel")
+@roles_required("organizer", "admin")
+def cancel_event(event_id):
+    """Cancel an event and tell everyone who registered or saved it."""
+    event = db.session.get(Event, event_id)
+    if not event or not _can_edit(event):
+        return error("Event not found.", 404)
+    if event.status == "cancelled":
+        return jsonify({"event": serialize_event(event), "people_told": 0})
+    before = snapshot(event)
+    event.status = "cancelled"
+    told = notify_changes(event, before)
+    db.session.commit()
+    return jsonify({"event": serialize_event(event), "people_told": told})
