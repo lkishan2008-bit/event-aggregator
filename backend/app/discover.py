@@ -2,9 +2,11 @@
 
 Places come from Photon's "near this point" search, filtered by map type
 (restaurant, fort, park...), so a place is found whatever its name is.
+Only 5 requests per search, so the free server doesn't block us.
 Travel tips come from Wikivoyage. Map data (c) OpenStreetMap contributors.
 """
 import json
+import logging
 import math
 import re
 import time
@@ -12,54 +14,47 @@ from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
+log = logging.getLogger(__name__)
+
 UA = {"User-Agent": "EventAggregator/1.0 (+https://event-aggregator-nu.vercel.app)"}
 RADIUS_KM = 8
 CACHE_SECONDS = 6 * 3600
-LIMITS = {"see": 25, "taste": 20, "do": 20}
+LIMITS = {"see": 30, "taste": 30, "do": 25}
 
-# map type -> (tab, label shown on the card)
-TAGS = {
-    # see
-    "historic:fort": ("see", "Fort"),
-    "historic:castle": ("see", "Fort"),
-    "historic:monument": ("see", "Monument"),
-    "historic:memorial": ("see", "Memorial"),
-    "historic:ruins": ("see", "Ruins"),
-    "historic:archaeological_site": ("see", "Heritage site"),
-    "tourism:attraction": ("see", "Attraction"),
-    "tourism:museum": ("see", "Museum"),
-    "tourism:gallery": ("see", "Gallery"),
-    "tourism:viewpoint": ("see", "Viewpoint"),
-    "natural:beach": ("see", "Beach"),
-    "natural:peak": ("see", "Hill"),
-    "waterway:waterfall": ("see", "Waterfall"),
-    "amenity:place_of_worship": ("see", "Place of worship"),
-    # taste
-    "amenity:restaurant": ("taste", "Restaurant"),
-    "amenity:cafe": ("taste", "Cafe"),
-    "amenity:fast_food": ("taste", "Quick bites"),
-    "amenity:food_court": ("taste", "Food court"),
-    "amenity:ice_cream": ("taste", "Ice cream"),
-    "shop:bakery": ("taste", "Bakery"),
-    "shop:sweets": ("taste", "Sweet shop"),
-    "shop:confectionery": ("taste", "Sweet shop"),
-    # do
-    "leisure:park": ("do", "Park"),
-    "leisure:garden": ("do", "Garden"),
-    "leisure:nature_reserve": ("do", "Nature reserve"),
-    "natural:water": ("do", "Lake"),
-    "amenity:marketplace": ("do", "Market"),
-    "tourism:theme_park": ("do", "Theme park"),
-    "tourism:zoo": ("do", "Zoo"),
-    "leisure:water_park": ("do", "Water park"),
-    "amenity:boat_rental": ("do", "Boat rides"),
-    "amenity:cinema": ("do", "Cinema"),
-    "shop:mall": ("do", "Shopping mall"),
-    "leisure:stadium": ("do", "Stadium"),
+# (tab, how many, map types asked for together). Big types get their own request,
+# so 40 restaurants can't push out every cafe and sweet shop.
+REQUESTS = [
+    ("taste", 25, ["amenity:restaurant"]),
+    ("taste", 25, ["amenity:cafe", "amenity:fast_food", "amenity:food_court", "amenity:ice_cream",
+                   "shop:bakery", "shop:sweets", "shop:confectionery"]),
+    ("see", 15, ["amenity:place_of_worship"]),
+    ("see", 30, ["historic", "tourism:attraction", "tourism:museum", "tourism:gallery",
+                 "tourism:viewpoint", "natural:beach", "natural:peak", "waterway:waterfall"]),
+    ("do", 30, ["leisure:park", "leisure:garden", "leisure:nature_reserve", "natural:water",
+                "amenity:marketplace", "tourism:theme_park", "tourism:zoo", "leisure:water_park",
+                "amenity:boat_rental", "amenity:cinema", "shop:mall", "leisure:stadium"]),
+]
+
+LABELS = {
+    "historic:fort": "Fort", "historic:castle": "Fort", "historic:monument": "Monument",
+    "historic:memorial": "Memorial", "historic:ruins": "Ruins",
+    "historic:archaeological_site": "Heritage site",
+    "tourism:attraction": "Attraction", "tourism:museum": "Museum", "tourism:gallery": "Gallery",
+    "tourism:viewpoint": "Viewpoint", "natural:beach": "Beach", "natural:peak": "Hill",
+    "waterway:waterfall": "Waterfall", "amenity:place_of_worship": "Place of worship",
+    "amenity:restaurant": "Restaurant", "amenity:cafe": "Cafe", "amenity:fast_food": "Quick bites",
+    "amenity:food_court": "Food court", "amenity:ice_cream": "Ice cream", "shop:bakery": "Bakery",
+    "shop:sweets": "Sweet shop", "shop:confectionery": "Sweet shop",
+    "leisure:park": "Park", "leisure:garden": "Garden", "leisure:nature_reserve": "Nature reserve",
+    "natural:water": "Lake", "amenity:marketplace": "Market", "tourism:theme_park": "Theme park",
+    "tourism:zoo": "Zoo", "leisure:water_park": "Water park", "amenity:boat_rental": "Boat rides",
+    "amenity:cinema": "Cinema", "shop:mall": "Shopping mall", "leisure:stadium": "Stadium",
 }
+DEFAULT_LABEL = {"historic": "Heritage site"}
 
 WORSHIP = (
-    ("Temple", {"temple", "mandir", "devasthana", "devasthanam", "gudi", "basadi", "math", "mutt"}),
+    ("Temple", {"temple", "mandir", "mandira", "devasthana", "devasthanam", "dhaivasthana",
+                "gudi", "basadi", "math", "matha", "mutt", "iskcon"}),
     ("Church", {"church", "chapel", "cathedral", "basilica"}),
     ("Mosque", {"masjid", "mosque", "dargah", "idgah", "juma"}),
 )
@@ -88,28 +83,29 @@ def _km(a_lat, a_lng, b_lat, b_lng):
     return 2 * 6371.0 * math.asin(math.sqrt(h))
 
 
-def _near(lat, lng, tag):
-    """Places of one map type around the point, nearest first."""
-    q = urlencode({"lat": lat, "lon": lng, "radius": RADIUS_KM, "limit": 15, "osm_tag": tag})
-    for _ in range(2):
+def _near(lat, lng, tags, limit):
+    """Places of these map types around the point, nearest first. Retries gently."""
+    q = urlencode([("lat", lat), ("lon", lng), ("radius", RADIUS_KM), ("limit", limit)]
+                  + [("osm_tag", t) for t in tags])
+    for wait in (0, 1, 2):
+        time.sleep(wait)
         try:
             return _get_json(f"https://photon.komoot.io/reverse?{q}").get("features", [])
-        except Exception:
-            time.sleep(0.5)
+        except Exception as e:
+            log.warning("photon %s failed: %s", tags[0], e)
     return []
 
 
-def _label(tag, title):
-    group, label = TAGS[tag]
+def _label(group, key, value, title):
     low = title.lower()
     if "waterfall" in low or low.endswith(" falls") or " falls " in low:
         return "see", "Waterfall"
-    if tag == "amenity:place_of_worship":
+    if key == "amenity" and value == "place_of_worship":
         words = set(_words(title))
         for kind, keys in WORSHIP:
             if words & keys:
                 return group, kind
-    return group, label
+    return group, LABELS.get(f"{key}:{value}") or DEFAULT_LABEL.get(key, "Place")
 
 
 def _short(text, n=350):
@@ -166,15 +162,17 @@ def discover(lat, lng, name=""):
     if hit and time.time() - hit[0] < CACHE_SECONDS:
         return hit[1]
 
-    with ThreadPoolExecutor(6) as pool:
+    # 3 workers: the Wikivoyage call plus at most 2 Photon calls at a time
+    with ThreadPoolExecutor(3) as pool:
         tips_job = pool.submit(_tips, town)
-        found = list(zip(TAGS, pool.map(lambda t: _near(lat, lng, t), TAGS)))
+        found = list(pool.map(lambda r: (r[0], _near(lat, lng, r[2], r[1])), REQUESTS))
         tips, tips_url, guide = tips_job.result()
 
     groups = {"see": {}, "taste": {}, "do": {}}
-    for tag, features in found:
+    for group, features in found:
         for f in features:
-            title = ((f.get("properties") or {}).get("name") or "").strip()
+            props = f.get("properties") or {}
+            title = (props.get("name") or "").strip()
             coords = (f.get("geometry") or {}).get("coordinates") or []
             words = _words(title)
             if not title or len(coords) != 2 or (words and all(w in STOP_WORDS for w in words)):
@@ -183,8 +181,8 @@ def discover(lat, lng, name=""):
             dist = _km(lat, lng, p_lat, p_lng)
             if dist > RADIUS_KM:
                 continue
-            group, label = _label(tag, title)
-            seen = groups[group]
+            tab, label = _label(group, props.get("osm_key"), props.get("osm_value"), title)
+            seen = groups[tab]
             k = title.lower()
             if k in seen and seen[k]["distance_km"] <= dist:
                 continue  # same name (a chain): keep the nearest one
