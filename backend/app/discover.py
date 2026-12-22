@@ -26,7 +26,10 @@ SEARCHES = (
     ("see", "temple"), ("see", "church"), ("see", "mosque"), ("see", "beach"), ("see", "museum"),
     ("see", "fort"), ("see", "viewpoint"), ("see", "waterfall"),
     ("taste", "restaurant"), ("taste", "cafe"), ("taste", "sweets"), ("taste", "bakery"),
+    ("taste", "hotel"), ("taste", "bhavan"), ("taste", "mess"), ("taste", "juice"), ("taste", "ice cream"),
+    ("taste", "dhaba"), ("taste", "canteen"), ("taste", "food"),
     ("do", "park"), ("do", "market"), ("do", "boating"), ("do", "zoo"),
+    ("do", "garden"), ("do", "lake"), ("do", "playground"), ("do", "boat"), ("do", "sanctuary"), ("do", "shopping"),
 )
 RELIGION_BY_WORD = {"temple": "hindu", "church": "christian", "mosque": "muslim"}
 RELIGION = {"hindu": "Temple", "christian": "Church", "muslim": "Mosque", "jain": "Jain temple",
@@ -39,10 +42,12 @@ SEE = {("tourism", "museum"): "Museum", ("tourism", "viewpoint"): "Viewpoint",
        ("waterway", "waterfall"): "Waterfall"}
 TASTE = {("amenity", "restaurant"): "Restaurant", ("amenity", "cafe"): "Caf\u00e9",
          ("amenity", "fast_food"): "Snacks & street food", ("amenity", "ice_cream"): "Ice cream",
-         ("shop", "sweets"): "Sweet shop", ("shop", "confectionery"): "Sweet shop", ("shop", "bakery"): "Bakery"}
+         ("shop", "sweets"): "Sweet shop", ("shop", "confectionery"): "Sweet shop", ("shop", "bakery"): "Bakery", ("amenity", "food_court"): "Food court"}
 DO = {("leisure", "park"): "Park", ("leisure", "garden"): "Garden", ("leisure", "nature_reserve"): "Nature reserve",
       ("leisure", "water_park"): "Water park", ("tourism", "zoo"): "Zoo", ("tourism", "theme_park"): "Theme park",
-      ("amenity", "marketplace"): "Market", ("amenity", "boat_rental"): "Boat rides"}
+      ("amenity", "marketplace"): "Market", ("amenity", "boat_rental"): "Boat rides",
+      ("natural", "water"): "Lake", ("leisure", "playground"): "Playground", ("leisure", "stadium"): "Stadium",
+      ("leisure", "sports_centre"): "Sports centre", ("shop", "mall"): "Shopping mall", ("amenity", "cinema"): "Cinema"}
 
 
 def _photon(word, lat, lng):
@@ -92,6 +97,24 @@ def _tips(name):
     return tips, "https://en.wikivoyage.org/wiki/" + page.get("title", name).replace(" ", "_")
 
 
+STOP_WORDS = {"sri", "shri", "shree", "the", "of", "and", "temple", "church", "mosque", "beach",
+              "museum", "fort", "park", "lake", "garden", "market"}
+
+
+def _is_famous(place_name, label, guide, town):
+    """True when the town's travel guide mentions this place, e.g. "Krishna temple" for "Sri Krishna Temple Udupi"."""
+    if not guide:
+        return False
+    low = place_name.lower()
+    if len(low) > 4 and low in guide:
+        return True
+    words = [w for w in re.findall(r"[a-z]+", low) if w not in STOP_WORDS and w != town and len(w) > 2]
+    if not words:
+        return False
+    kind = label.split(" ")[0].lower()
+    return f"{' '.join(words)} {kind}" in guide
+
+
 def discover(lat, lng, name=""):
     key = (round(lat, 2), round(lng, 2), name.lower())
     hit = _cache.get(key)
@@ -113,6 +136,9 @@ def discover(lat, lng, name=""):
             if not title or len(coords) != 2:
                 continue
             group, label = _classify({p.get("osm_key"): p.get("osm_value"), "religion": RELIGION_BY_WORD.get(word)})
+            low = title.lower()
+            if "waterfall" in low or low.endswith(" falls") or " falls " in low:
+                group, label = "see", "Waterfall"
             if not group:
                 continue
             plng, plat = coords
@@ -136,7 +162,7 @@ def discover(lat, lng, name=""):
     result = {}
     for group, items in groups.items():
         for it in items.values():
-            it["famous"] = len(it["name"]) > 4 and it["name"].lower() in guide
+            it["famous"] = _is_famous(it["name"], it["type"], guide, name.lower())
         ordered = sorted(items.values(), key=lambda s: (not s["famous"], s["distance_km"]))
         result[group] = ordered[:PER_TAB]
 
