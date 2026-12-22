@@ -162,8 +162,8 @@ def discover(lat, lng, name=""):
     if hit and time.time() - hit[0] < CACHE_SECONDS:
         return hit[1]
 
-    # 3 workers: the Wikivoyage call plus at most 2 Photon calls at a time
-    with ThreadPoolExecutor(3) as pool:
+    # 4 workers: the Wikivoyage call plus at most 3 Photon calls at a time
+    with ThreadPoolExecutor(4) as pool:
         tips_job = pool.submit(_tips, town)
         found = list(pool.map(lambda r: (r[0], _near(lat, lng, r[2], r[1])), REQUESTS))
         tips, tips_url, guide = tips_job.result()

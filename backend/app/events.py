@@ -397,3 +397,11 @@ def approve(event_id):
 @roles_required("admin")
 def reject(event_id):
     return _set_status(event_id, "rejected")
+
+
+@bp.after_request
+def _cache_discover(resp):
+    """Same place, same answer for 6 hours: Vercel's edge serves repeat searches instantly."""
+    if request.path.endswith("/discover") and resp.status_code == 200:
+        resp.headers["Cache-Control"] = "public, max-age=3600, s-maxage=21600, stale-while-revalidate=86400"
+    return resp
