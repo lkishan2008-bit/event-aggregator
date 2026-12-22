@@ -21,6 +21,17 @@ function MyEvents() {
     return () => { cancelled = true; };
   }, []);
 
+  async function cancelEvent(id: number, title: string) {
+    if (!window.confirm(`Cancel "${title}"? Everyone who registered or saved it will get an email and a notice.`)) return;
+    try {
+      const r = await apiFetch(`/api/events/${id}/cancel`, { method: "POST" });
+      setEvents((cur) => (cur ? cur.map((x) => (x.id === id ? { ...x, status: "cancelled" as EventItem["status"] } : x)) : cur));
+      window.alert(`Cancelled. ${r.people_told} ${r.people_told === 1 ? "person was" : "people were"} told.`);
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : "Could not cancel. Try again.");
+    }
+  }
+
   if (error) return <p className="rounded-2xl border border-line bg-white px-4 py-10 text-center text-sm text-muted">{error}</p>;
   if (!events) return <div className="h-40 animate-pulse rounded-2xl bg-line/60" />;
   if (events.length === 0) {
@@ -42,6 +53,12 @@ function MyEvents() {
           <div className="flex shrink-0 items-center gap-3">
             <span className="text-xs text-muted">{e.going} going</span>
             <StatusBadge status={e.status} />
+            {(e.status === "approved" || e.status === "pending") && (
+              <Link href={`/organizer/edit?event=${e.id}`} className="text-sm font-medium text-night underline">Edit</Link>
+            )}
+            {(e.status === "approved" || e.status === "pending") && (
+              <button type="button" onClick={() => cancelEvent(e.id, e.title)} className="text-sm font-medium text-red-600 underline">Cancel</button>
+            )}
             {e.status === "approved" && <Link href={`/events/${e.id}`} className="text-sm font-medium text-night underline">View</Link>}
             {e.status === "approved" && (
               <Link href={`/organizer/checkin?event=${e.id}`} className="rounded-full bg-night px-3 py-1 text-xs font-medium text-white">Check-in</Link>
