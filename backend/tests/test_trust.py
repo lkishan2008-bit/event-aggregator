@@ -7,7 +7,7 @@ def make_event(client, headers, **over):
     body = {
         "title": "Design Sprint", "category": "workshop", "start_utc": start.isoformat(),
         "end_utc": (start + timedelta(hours=3)).isoformat(), "timezone": "Asia/Kolkata",
-        "price_amount": 0, "currency": "INR", "venue": {"name": "RVCE", "city": "Bengaluru", "country_code": "IN"},
+        "price_amount": 0, "currency": "INR", "description": "A full day of talks, food stalls and music for families and visitors.", "venue": {"name": "RVCE", "city": "Bengaluru", "country_code": "IN", "lat": 12.9237, "lng": 77.4987, "latitude": 12.9237, "longitude": 77.4987},
     }
     body.update(over)
     r = client.post("/api/events", json=body, headers=headers)
@@ -26,8 +26,8 @@ def test_verified_organizer_clean_event_goes_live(app, client, auth):
     # unverified: waits for review, and the admin sees why
     assert make_event(client, org)["status"] == "pending"
 
-    # only official college emails can be used
-    assert client.post("/api/organizer/verify/start", json={"email": "me@gmail.com"}, headers=org).status_code == 400
+    # any real email can be used; throwaway inboxes are refused
+    assert client.post("/api/organizer/verify/start", json={"email": "me@mailinator.com"}, headers=org).status_code == 400
     assert client.post("/api/organizer/verify/start", json={"email": "codingclub@rvce.edu.in"}, headers=org).status_code == 200
     bad = client.post("/api/organizer/verify/confirm", json={"code": "000000"}, headers=org)
     assert bad.status_code == 400

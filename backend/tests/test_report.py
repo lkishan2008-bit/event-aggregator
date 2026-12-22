@@ -9,7 +9,7 @@ def test_sponsor_report_numbers(client, auth):
     body = {
         "title": "Paid Fest", "category": "fest", "start_utc": start.isoformat(), "end_utc": (start + timedelta(hours=5)).isoformat(),
         "timezone": "Asia/Kolkata", "price_amount": 100, "currency": "INR",
-        "venue": {"name": "RVCE", "city": "Bengaluru", "country_code": "IN"},
+        "description": "A full day of talks, food stalls and music for families and visitors.", "venue": {"name": "RVCE", "city": "Bengaluru", "country_code": "IN", "lat": 12.9237, "lng": 77.4987, "latitude": 12.9237, "longitude": 77.4987},
     }
     eid = client.post("/api/events", json=body, headers=org).get_json()["event"]["id"]
     client.post(f"/api/admin/events/{eid}/approve", headers=admin)

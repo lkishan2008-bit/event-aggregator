@@ -6,7 +6,7 @@ def make_event(client, headers, **over):
     body = {
         "title": "HackRV", "category": "hackathon", "start_utc": start.isoformat(),
         "end_utc": (start + timedelta(hours=6)).isoformat(), "timezone": "Asia/Kolkata",
-        "price_amount": 0, "currency": "INR", "venue": {"name": "RVCE", "city": "Bengaluru", "country_code": "IN"},
+        "price_amount": 0, "currency": "INR", "description": "A full day of talks, food stalls and music for families and visitors.", "venue": {"name": "RVCE", "city": "Bengaluru", "country_code": "IN", "lat": 12.9237, "lng": 77.4987, "latitude": 12.9237, "longitude": 77.4987},
     }
     body.update(over)
     return client.post("/api/events", json=body, headers=headers).get_json()["event"]["id"]

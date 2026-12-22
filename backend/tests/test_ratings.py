@@ -9,7 +9,7 @@ def make_event(client, admin, title, category="festival", days=2):
     r = client.post("/api/events", headers=admin, json={
         "title": title, "category": category, "start_utc": start.isoformat(),
         "end_utc": (start + timedelta(hours=3)).isoformat(), "timezone": "Asia/Kolkata",
-        "price_amount": 0, "currency": "INR", "venue": {"name": "Grounds", "city": "Bengaluru", "country_code": "IN"},
+        "price_amount": 0, "currency": "INR", "description": "A full day of talks, food stalls and music for families and visitors.", "venue": {"name": "Grounds", "city": "Bengaluru", "country_code": "IN", "lat": 12.9237, "lng": 77.4987, "latitude": 12.9237, "longitude": 77.4987},
     })
     assert r.status_code == 201, r.get_json()
     return r.get_json()["event"]["id"]

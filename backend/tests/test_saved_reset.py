@@ -15,7 +15,7 @@ def test_save_and_list(client, auth):
     start = datetime.now(timezone.utc) + timedelta(days=2)
     eid = client.post("/api/events", headers=admin, json={
         "title": "Saved Fest", "category": "fest", "start_utc": start.isoformat(), "timezone": "Asia/Kolkata",
-        "price_amount": 0, "currency": "INR", "venue": {"name": "RVCE", "city": "Bengaluru", "country_code": "IN"},
+        "price_amount": 0, "currency": "INR", "description": "A full day of talks, food stalls and music for families and visitors.", "venue": {"name": "RVCE", "city": "Bengaluru", "country_code": "IN", "lat": 12.9237, "lng": 77.4987, "latitude": 12.9237, "longitude": 77.4987},
     }).get_json()["event"]["id"]
 
     assert client.post(f"/api/events/{eid}/save", headers=student).get_json()["saved"] is True

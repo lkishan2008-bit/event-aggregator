@@ -11,7 +11,7 @@ def event_body(**over):
     body = {
         "title": "HackRV", "category": "hackathon", "start_utc": iso(3), "end_utc": iso(3, 6),
         "timezone": "Asia/Kolkata", "price_amount": 0, "currency": "inr",
-        "venue": {"name": "RVCE", "city": "Bengaluru", "country_code": "in"},
+        "description": "A full day of talks, food stalls and music for families and visitors.", "venue": {"name": "RVCE", "city": "Bengaluru", "country_code": "in", "lat": 12.9237, "lng": 77.4987, "latitude": 12.9237, "longitude": 77.4987},
     }
     body.update(over)
     return body
@@ -45,7 +45,7 @@ def test_admin_events_auto_approved_and_filters(client, auth):
     client.post("/api/events", json=event_body(title="Free Hack"), headers=admin)
     client.post("/api/events", json=event_body(title="Paid Fest", category="fest", price_amount=199), headers=admin)
     client.post("/api/events", json=event_body(title="Tokyo Meetup", category="meetup", timezone="Asia/Tokyo",
-                                                venue={"name": "Shibuya", "city": "Tokyo", "country_code": "JP"}),
+                                                venue={"name": "Shibuya", "city": "Tokyo", "country_code": "JP", "lat": 35.6595, "lng": 139.7005, "latitude": 35.6595, "longitude": 139.7005}),
                 headers=admin)
 
     assert client.get("/api/events").get_json()["total"] == 3

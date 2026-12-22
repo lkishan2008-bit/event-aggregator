@@ -8,7 +8,7 @@ def make_paid_event(client, admin, price=199):
     body = {
         "title": "Paid Hack", "category": "hackathon", "start_utc": start.isoformat(),
         "end_utc": (start + timedelta(hours=6)).isoformat(), "timezone": "Asia/Kolkata",
-        "price_amount": price, "currency": "INR", "venue": {"name": "RVCE", "city": "Bengaluru", "country_code": "IN"},
+        "price_amount": price, "currency": "INR", "description": "A full day of talks, food stalls and music for families and visitors.", "venue": {"name": "RVCE", "city": "Bengaluru", "country_code": "IN", "lat": 12.9237, "lng": 77.4987, "latitude": 12.9237, "longitude": 77.4987},
     }
     return client.post("/api/events", json=body, headers=admin).get_json()["event"]["id"]
 
