@@ -428,3 +428,13 @@ def cron_sync():
     if not secret or request.headers.get("X-Cron-Secret") != secret:
         return error("Not allowed.", 403)
     return jsonify({"results": sync_all()})
+
+@bp.get("/cron/daily")
+def cron_daily():
+    """Vercel Cron, once a day: touch the database so Supabase never pauses, then import all feeds.
+    Vercel sends the header "Authorization: Bearer <CRON_SECRET>"."""
+    secret = current_app.config.get("CRON_SECRET")
+    if not secret or request.headers.get("Authorization") != f"Bearer {secret}":
+        return error("Not allowed.", 403)
+    db.session.execute(db.text("SELECT 1"))
+    return jsonify({"ok": True, "results": sync_all()})
