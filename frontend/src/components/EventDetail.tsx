@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Countdown from "@/components/Countdown";
+import MapView, { MapPoint } from "@/components/MapView";
+
+const NO_PINS: MapPoint[] = []; // the venue itself is the blue centre pin
 import RegisterBox from "@/components/RegisterBox";
 import ReportEvent from "@/components/ReportEvent";
 import Reviews from "@/components/Reviews";
@@ -69,6 +72,7 @@ export default function EventDetail({ id }: { id: string }) {
   const { day, time } = formatTimeRange(event);
   const maps = directionsUrl(event);
   const v = event.venue;
+  const spot = event.venue as unknown as { latitude?: number | null; longitude?: number | null } | null | undefined;
 
   return (
     <main className="mx-auto max-w-4xl px-4 pt-6 md:px-6 md:pt-10">
@@ -136,7 +140,12 @@ export default function EventDetail({ id }: { id: string }) {
             </a>
           )}
 
-          {maps && (
+          {spot?.latitude != null && spot?.longitude != null && (
+          <div className="overflow-hidden rounded-2xl">
+            <MapView center={{ lat: spot.latitude, lng: spot.longitude }} points={NO_PINS} height={220} />
+          </div>
+        )}
+        {maps && (
             <a href={maps} target="_blank" rel="noopener noreferrer" className="block w-full rounded-full border border-line py-3 text-center text-sm font-medium text-night hover:border-muted">
               Get directions
             </a>
