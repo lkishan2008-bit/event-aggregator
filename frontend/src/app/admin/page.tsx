@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import AdminVerifications from "@/components/AdminVerifications";
+import AdminSellers from "@/components/AdminSellers";
 import { useEffect, useState } from "react";
 import RoleGate from "@/components/RoleGate";
 import StatusBadge from "@/components/StatusBadge";
@@ -115,6 +116,7 @@ export default function AdminPage() {
           </div>
           <p className="mb-5 mt-1 text-sm text-muted">Approve events to publish them in the feed. Rejected events stay hidden.</p>
           <Review />
+          <AdminSellers />
         </main>
       )}
     </RoleGate>
