@@ -1,104 +1,112 @@
-# event-aggregator
+# Local Event & Festival Information Aggregator
 
-Event discovery platform for students and communities worldwide: college fests, hackathons, workshops and meetups in one feed, with QR check-in and verified sponsor reports.
+A public web app for finding local events and festivals in any town or village in India, along with places to see, eat and do nearby, and local sellers.
 
-Global-ready, launching in Bengaluru, expanding city by city.
+**Live site:** https://event-aggregator-nu.vercel.app
 
 ## The problem
 
-College fests and small community events run on WhatsApp forwards and Instagram posts.
+Local festivals, temple fairs, weekly markets (santhes), concerts and community events are announced on posters, WhatsApp forwards and word of mouth.
 
-- **Students** miss events they'd attend, because listings are scattered across dozens of pages and groups.
-- **Organizers** can't reach beyond their own followers, and big ticketing platforms charge high commissions.
-- **Sponsors** pay for fests with no verified proof of how many students they reached.
+- **People and visitors** miss events because the information is scattered and can't be searched by place or date.
+- **Organizers** such as temple committees, clubs and small groups have no free way to reach new people.
+- **Small sellers** like artisans, sweet shops and handloom weavers are invisible to visitors.
+- **Changes go unnoticed:** when an event's time or venue changes, people who planned to go are not told.
 
-## The solution
+## What it does
 
-1. **City event feed** — every student event in one place, filtered by date, type, free/paid and distance.
-2. **Poster-to-listing** — organizers upload a poster or paste a WhatsApp forward; the listing fills itself in.
-3. **Free registration + QR check-in** — real attendance numbers for every event.
-4. **Sponsor reports** — verified registrations, check-ins and audience breakdown.
+- **Search any place.** Type a town or village, or share your location.
+- **Happening here:** upcoming events within 25 km, sorted by date, with distance.
+- **See / Taste / Do:** temples, forts, beaches, restaurants, cafes, sweet shops, parks and markets nearby, from OpenStreetMap. Places named in the town's Wikivoyage guide get a "Famous" badge, and the guide's tips are shown too.
+- **Map view:** events and places as coloured pins on an interactive map; each event page has a venue map.
+- **Buy local:** small sellers list their shop; an admin approves it; visitors can call, WhatsApp or get directions.
+- **Organizer tools:** submit, edit or cancel events; scan a poster; import public calendar feeds (.ics); QR check-in and attendance reports.
+- **Alerts:** if an event's time or venue changes, or it is cancelled, everyone registered or interested gets an email and an in-app notice. Users can follow a town or an organizer and hear about new events.
+- **Trust:** email one-time-code sign-up, verified organizers, automatic red-flag checks, user reports, and an admin review queue.
+- **Daily job:** a scheduled job runs every day to import calendar feeds and update listings.
 
 ## Tech stack
 
 | Layer | Choice |
 |---|---|
-| Frontend | Next.js + Tailwind CSS (PWA) |
-| Backend | Flask REST API |
-| Database | PostgreSQL (Supabase); SQLite for local development |
-| Auth | JWT (flask-jwt-extended), hashed passwords |
-| Hosting | Vercel (frontend), Render (backend), Supabase (database) |
+| Frontend | Next.js 16, React 19, Tailwind CSS, MapLibre GL (OpenFreeMap tiles) |
+| Backend | Flask REST API (blueprints), SQLAlchemy, JWT |
+| Database | PostgreSQL on Supabase (row-level security on); SQLite for tests |
+| Hosting | Vercel (frontend and backend), Vercel Cron for the daily job |
+| Services | Photon / OpenStreetMap, Wikivoyage, Gmail SMTP, Razorpay (test mode) |
 
 ### Global-ready rules
 
-- All times stored in **UTC**; each event keeps its IANA timezone (`Asia/Kolkata`, `Asia/Tokyo`).
-- Prices = amount + **ISO 4217** currency (`INR`, `USD`, `JPY`).
-- Locations = **ISO 3166** country code + city + latitude/longitude.
-- All UI text goes in translation files (no hard-coded strings).
+- All times are stored in **UTC**; each event keeps its IANA timezone (for example `Asia/Kolkata`).
+- Prices are an amount plus an **ISO 4217** currency code (`INR`).
+- Locations use an **ISO 3166** country code, city, and latitude/longitude.
 
 ## Project structure
 
 ```
 event-aggregator/
-├── backend/          Flask API
-│   ├── app/
-│   │   ├── __init__.py    app factory
-│   │   ├── extensions.py  db, jwt, cors, migrate
-│   │   ├── models.py      User, Venue, Event, Registration
-│   │   └── auth.py        /api/auth/register, /login, /me
-│   ├── tests/
-│   ├── config.py
-│   ├── run.py
+├── backend/            Flask API
+│   ├── app/            blueprints: auth, events, trust, registrations, payments,
+│   │                   ratings, saved, feeds, notices, follows, sellers, discover
+│   ├── tests/          pytest suite (35 tests)
+│   ├── vercel.json     daily cron schedule
 │   └── requirements.txt
-└── frontend/         Next.js app (to be created)
+└── frontend/           Next.js app
 ```
 
-## Run the backend locally
+## Run locally
+
+**Backend**
 
 ```
 cd backend
 python -m venv .venv
-# Windows:
-.venv\Scripts\activate
-# macOS/Linux:
-source .venv/bin/activate
-
+.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-copy .env.example .env      # Windows  (macOS/Linux: cp .env.example .env)
+copy .env.example .env          # macOS/Linux: cp .env.example .env
 python run.py
 ```
 
-The API runs at http://localhost:5000. Check http://localhost:5000/api/health.
+Fill in `.env` with your own values. Never commit `.env` or real keys. The API runs at http://localhost:5000; check http://localhost:5000/api/health.
 
-Run tests with `python -m pytest`.
+**Frontend**
 
-### API so far
+```
+cd frontend
+npm install
+npm run dev
+```
 
-| Method | Endpoint | Body | Notes |
-|---|---|---|---|
-| GET | `/api/health` | — | Health check |
-| POST | `/api/auth/register` | `name, email, password, role?, country_code?, city?, timezone?` | role: `student` or `organizer` |
-| POST | `/api/auth/login` | `email, password` | Returns `access_token` |
-| GET | `/api/auth/me` | — | Header `Authorization: Bearer <token>` |
+Open http://localhost:3000.
 
-## Design theme — "Midnight"
+**Tests**
+
+```
+cd backend
+python -m pytest
+```
+
+## Accounts and roles
+
+- **Attendee:** browse, save, register, follow, list a shop.
+- **Organizer:** publish and manage events, check people in.
+- **Admin:** reviews events and sellers, and verifies organizers. Admin is never offered at sign-up; the owner grants it privately in the database.
+
+## Design theme: "Midnight"
 
 - Ink `#1F1F2E`, black `#12121A`, paper `#FAF8F3`, muted `#55525C`, border `#E7E3D8`
 - Accent orange `#FF5A1F` only for primary buttons, "Free" badges, active filters and success states
 - Fonts: Space Grotesk (headings), Inter (body)
-- Poster-first cards; the interface stays calm so event posters stand out
 
-## Team workflow
+## Status
 
-- Never push directly to `main`.
-- One branch per feature: `feature/event-feed`, `feature/qr-checkin`.
-- Open a pull request, get one teammate's review, then merge.
+- [x] Accounts, email OTP, roles
+- [x] Event submission, edit, cancel, admin approval
+- [x] Place search with See / Taste / Do and Wikivoyage tips
+- [x] Map view and venue maps
+- [x] Registration, payments (test mode), QR check-in, reports
+- [x] Change alerts, follow a town or organizer
+- [x] Buy local sellers
+- [x] Daily scheduled job
+- [x] Deployed on Vercel with Supabase
 
-## Roadmap
-
-- [x] Backend setup, models, signup/login
-- [ ] Event submission, admin approval, event feed with filters
-- [ ] Poster-to-listing
-- [ ] Registration + QR check-in
-- [ ] Sponsor reports
-- [ ] Frontend + deployment
