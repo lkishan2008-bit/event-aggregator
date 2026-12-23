@@ -11,6 +11,7 @@ from .models import Event, Registration, Venue
 from .rating_stats import event_rating, organizer_rating
 from .trust import OFFICIAL_DOMAIN, red_flags, report_count, verified_domain
 from .notices import notify_changes, snapshot
+from .follows import notify_new_event
 from .utils import error, parse_utc, roles_required, to_iso_utc, utcnow_naive, valid_timezone
 
 bp = Blueprint("events", __name__, url_prefix="/api")
@@ -349,6 +350,9 @@ def create_event():
     if role != "admin" and domain and (official or has_history) and not red_flags(event):
         event.status = "approved"
     db.session.commit()
+    if event.status == "approved":
+        notify_new_event(event)
+        db.session.commit()
     return jsonify({"event": serialize_event(event)}), 201
 
 
@@ -391,7 +395,12 @@ def _set_status(event_id, new_status):
 @bp.post("/admin/events/<int:event_id>/approve")
 @roles_required("admin")
 def approve(event_id):
-    return _set_status(event_id, "approved")
+    resp = _set_status(event_id, "approved")
+    event = db.session.get(Event, event_id)
+    if event is not None and event.status == "approved":
+        notify_new_event(event)
+        db.session.commit()
+    return resp
 
 
 @bp.post("/admin/events/<int:event_id>/reject")

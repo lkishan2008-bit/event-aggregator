@@ -229,3 +229,16 @@ class Notice(db.Model):
     message = db.Column(db.String(500), nullable=False)
     created_at = db.Column(db.DateTime(timezone=True), default=utcnow, nullable=False)
     read_at = db.Column(db.DateTime(timezone=True))
+
+
+class Follow(db.Model):
+    """Someone follows a town (value = town name, lower case) or an organizer (value = user id)."""
+    __tablename__ = "follows"
+    __table_args__ = (db.UniqueConstraint("user_id", "kind", "value", name="uq_follow"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    kind = db.Column(db.String(20), nullable=False)
+    value = db.Column(db.String(120), nullable=False, index=True)
+    label = db.Column(db.String(120))
+    created_at = db.Column(db.DateTime(timezone=True), default=utcnow, nullable=False)

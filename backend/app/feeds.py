@@ -30,6 +30,7 @@ from .models import Event, EventSource, User, Venue
 from .poster import find_category, find_price
 from .trust import verified_domain
 from .notices import notify_changes, snapshot
+from .follows import notify_new_event
 from .utils import error, roles_required, to_iso_utc, utcnow_naive, valid_timezone
 
 bp = Blueprint("feeds", __name__, url_prefix="/api")
@@ -233,6 +234,9 @@ def sync_source(source, data=None):
         event.timezone = it["timezone"]
         event.registration_url = it["url"] or event.registration_url
         event.venue = _venue_for(source, it["location"], it)
+        if before is None and event.status == "approved":
+            db.session.flush()  # give the new event an id
+            notify_new_event(event)
         if before is not None:
             notify_changes(event, before)
 
