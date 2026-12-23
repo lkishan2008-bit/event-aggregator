@@ -242,3 +242,23 @@ class Follow(db.Model):
     value = db.Column(db.String(120), nullable=False, index=True)
     label = db.Column(db.String(120))
     created_at = db.Column(db.DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class Seller(db.Model):
+    """Buy local: a small seller or stall near a place (admin approves before it shows)."""
+    __tablename__ = "sellers"
+
+    id = db.Column(db.Integer, primary_key=True)
+    owner_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    name = db.Column(db.String(120), nullable=False)
+    kind = db.Column(db.String(20), nullable=False)
+    description = db.Column(db.String(500))
+    phone = db.Column(db.String(20), nullable=False)
+    whatsapp = db.Column(db.Boolean, default=True, nullable=False)
+    address = db.Column(db.String(300))
+    city = db.Column(db.String(120))
+    latitude = db.Column(db.Float, nullable=False, index=True)
+    longitude = db.Column(db.Float, nullable=False)
+    status = db.Column(db.String(20), default="pending", nullable=False, index=True)
+    featured = db.Column(db.Boolean, default=False, nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), default=utcnow, nullable=False)
