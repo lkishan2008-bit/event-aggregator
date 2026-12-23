@@ -21,6 +21,8 @@ bp = Blueprint("trust", __name__, url_prefix="/api")
 
 REPORTS_TO_HIDE = 3
 REPORT_REASONS = ("fake", "scam", "wrong_details", "spam", "other")
+from .timeutil import aware  # compare times safely (Postgres gives timezone-aware ones)
+
 OFFICIAL_DOMAIN = re.compile(r"\.(edu|ac|gov|nic)(\.[a-z]{2})?$")  # rvce.edu.in, iisc.ac.in, karnataka.gov.in, nic.in
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[a-z]{2,}$", re.I)
 DISPOSABLE_DOMAINS = {  # throwaway inboxes, often used for spam
@@ -151,7 +153,7 @@ def red_flags(event):
         flags.append("Unusually high price")
     if event.start_utc and event.created_at:
         created = event.created_at.replace(tzinfo=None) if event.created_at.tzinfo else event.created_at
-        if event.start_utc - created < timedelta(hours=6):
+        if aware(event.start_utc) - aware(created) < timedelta(hours=6):
             flags.append("Starts less than 6 hours after it was posted")
     if event.id and event.start_utc:
         same = Event.query.filter(
