@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { logout, updateProfile, useSession, User } from "@/lib/auth";
+import { FollowingList } from "@/components/FollowButton";
 
 function memberSince(iso?: string | null) {
   if (!iso) return "—";
@@ -88,6 +89,8 @@ export default function ProfilePage() {
       </div>
 
       {saved && <p className="mt-4 rounded-xl bg-green-50 px-4 py-2.5 text-sm text-green-800">Profile updated.</p>}
+
+      <FollowingList />
 
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         {/* details or edit form */}

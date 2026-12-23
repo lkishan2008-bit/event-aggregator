@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import DiscoverTabs from "@/components/DiscoverTabs";
+import FollowButton from "@/components/FollowButton";
 import PlaceSearch from "@/components/PlaceSearch";
 import { Place } from "@/lib/places";
 
@@ -36,6 +37,7 @@ export default function TravellerCard() {
       {place && (
         <>
           <p className="mt-3 text-sm text-night">Around <b>{place.label}</b></p>
+          {place.city && <div className="mt-2"><FollowButton kind="town" value={place.city} label={place.city} /></div>}
           <DiscoverTabs key={`${place.lat},${place.lng}`} place={place} />
         </>
       )}

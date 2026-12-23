@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Countdown from "@/components/Countdown";
+import FollowButton from "@/components/FollowButton";
 import MapView, { MapPoint } from "@/components/MapView";
 
 const NO_PINS: MapPoint[] = []; // the venue itself is the blue centre pin
@@ -72,6 +73,7 @@ export default function EventDetail({ id }: { id: string }) {
   const { day, time } = formatTimeRange(event);
   const maps = directionsUrl(event);
   const v = event.venue;
+  const org = event.organizer as unknown as { id?: number; name?: string } | null | undefined;
   const spot = event.venue as unknown as { latitude?: number | null; longitude?: number | null } | null | undefined;
 
   return (
@@ -140,7 +142,13 @@ export default function EventDetail({ id }: { id: string }) {
             </a>
           )}
 
-          {spot?.latitude != null && spot?.longitude != null && (
+          {(event.venue?.city || org?.id != null) && (
+          <div className="flex flex-wrap gap-2">
+            {event.venue?.city && <FollowButton kind="town" value={event.venue.city} label={event.venue.city} />}
+            {org?.id != null && <FollowButton kind="organizer" value={String(org.id)} label={org.name ?? "this organizer"} />}
+          </div>
+        )}
+        {spot?.latitude != null && spot?.longitude != null && (
           <div className="overflow-hidden rounded-2xl">
             <MapView center={{ lat: spot.latitude, lng: spot.longitude }} points={NO_PINS} height={220} />
           </div>
