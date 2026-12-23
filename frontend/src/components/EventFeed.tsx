@@ -106,7 +106,7 @@ export default function EventFeed() {
 
       {status === "ready" && view === "week" && (
         <div className="space-y-6">
-          {week.map((day) => (
+          {week.filter((day) => day.events.length > 0).map((day) => (
             <div key={day.key}>
               <h2 className="mb-2 flex items-baseline gap-2 font-display text-lg font-bold text-night">
                 {day.label}
@@ -123,7 +123,20 @@ export default function EventFeed() {
               )}
             </div>
           ))}
-          {weekCount === 0 && (
+          {weekCount === 0 && visible.length > 0 && (
+            <div>
+              <h2 className="mb-2 flex items-baseline gap-2 font-display text-lg font-bold text-night">
+                Coming up next
+                <span className="text-sm font-normal text-muted">nothing in the next 7 days</span>
+              </h2>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {visible.slice(0, 6).map((e) => (
+                  <EventCard key={e.id} event={e} weekend={false} />
+                ))}
+              </div>
+            </div>
+          )}
+          {weekCount === 0 && visible.length === 0 && (
             <p className="rounded-2xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
               Nothing in the next 7 days matches. <button onClick={() => setView("all")} className="font-medium text-night underline">See all upcoming</button>
             </p>
