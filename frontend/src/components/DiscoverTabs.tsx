@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import MapView, { MapPoint } from "@/components/MapView";
+import LocalSellers from "@/components/LocalSellers";
 import EventCard from "@/components/EventCard";
 import { API_URL, EventItem, fetchNearby } from "@/lib/events";
 import { Place } from "@/lib/places";
@@ -12,7 +13,7 @@ type Discovery = {
   tips: { see?: string; do?: string; eat?: string } | null;
   tips_url: string | null;
 };
-type Tab = "happening" | "see" | "taste" | "do";
+type Tab = "happening" | "see" | "taste" | "do" | "local";
 
 const mapsUrl = (s: Spot) => `https://www.google.com/maps/search/?api=1&query=${s.lat}%2C${s.lng}`;
 const away = (d: number) => (d < 1 ? "under 1 km away" : `about ${Math.round(d)} km away`);
@@ -44,11 +45,12 @@ export default function DiscoverTabs({ place, showEvents = true }: { place: Plac
     { key: "see", label: "See here", count: data ? data.see.length : null },
     { key: "taste", label: "Taste here", count: data ? data.taste.length : null },
     { key: "do", label: "Do here", count: data ? data.do.length : null },
+    { key: "local", label: "Buy local", count: null },
   ];
   if (showEvents) tabs.unshift({ key: "happening", label: "Happening here", count: events.length });
 
   const tip = !data?.tips ? undefined : tab === "see" ? data.tips.see : tab === "taste" ? data.tips.eat : tab === "do" ? data.tips.do : undefined;
-  const spots = data && tab !== "happening" ? data[tab] : [];
+  const spots = data && tab !== "happening" && tab !== "local" ? data[tab] : [];
 
   // every pin for the map: places (see / taste / do) and events with a map location
   const points = useMemo<MapPoint[]>(() => {
@@ -102,6 +104,8 @@ export default function DiscoverTabs({ place, showEvents = true }: { place: Plac
             </div>
           </div>
         )
+      ) : tab === "local" ? (
+        <LocalSellers place={place} />
       ) : tab === "happening" ? (
         events.length === 0
           ? <p className="mt-3 text-sm text-muted">No events within 25 km yet.</p>
