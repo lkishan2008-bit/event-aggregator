@@ -32,7 +32,7 @@ Local festivals, temple fairs, weekly markets (santhes), concerts and community 
 | Frontend | Next.js 16, React 19, Tailwind CSS, MapLibre GL (OpenFreeMap tiles) |
 | Backend | Flask REST API (blueprints), SQLAlchemy, JWT |
 | Database | PostgreSQL on Supabase (row-level security on); SQLite for tests |
-| Hosting | Vercel (frontend and backend), Vercel Cron for the daily job |
+| Hosting | Vercel (frontend and backend), Vercel Cron for the daily job; Cloudflare Workers setup for the frontend |
 | Services | Photon / OpenStreetMap, Wikivoyage, Gmail SMTP, Razorpay (test mode) |
 
 ### Global-ready rules
@@ -110,3 +110,12 @@ python -m pytest
 - [x] Daily scheduled job
 - [x] Deployed on Vercel with Supabase
 
+
+## Cloudflare deployment (frontend)
+
+The frontend can also run on Cloudflare Workers using the OpenNext adapter. The backend stays on Vercel.
+
+- Root directory: `frontend`
+- Build command: `npx opennextjs-cloudflare build`
+- Deploy command: `npx opennextjs-cloudflare deploy`
+- Add the frontend environment variables in the Cloudflare build settings.
